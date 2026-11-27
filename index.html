@@ -87,7 +87,7 @@ a.card{display:block;color:inherit;text-decoration:none}a.card:hover{border-colo
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:16px 0}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}.tile b{display:block;font-size:clamp(28px,5vw,36px);line-height:1.1}.tile span{font-size:15px;color:var(--muted)}
 .two-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px}
-.hb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;font-size:15px}
+.hb{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;font-size:15px}
 .hb.mini{grid-template-columns:minmax(0,1fr) auto;padding:0}
 .hb-t{position:relative;height:12px}.hb-t i{display:block;height:100%;background:var(--brand);border-radius:0 4px 4px 0}
 .hb-t .target{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--ink)}
@@ -144,7 +144,7 @@ details.more{border-top:1px solid var(--line);padding-top:12px}details.more summ
 <script>
 {
 /* ---------- helpers ---------- */
-const LS_DATA='tt.data.v4', LS_GH='tt.github.v1';
+const LS_DATA='tt.data.v5', LS_GH='tt.github.v1';
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -173,6 +173,7 @@ const EHC_STAGES=['Not requested yet','Requested – waiting for council decisio
 const FUNDING=['SENIF','DAF','EYPP','WaCIF','HNF top-up'];
 const OUTCOMES={success:['✓','Got the support they needed','ok'],partial:['~','Partly got the support they needed',''],not:['✗',"Didn't get the support they needed",'warn'],moved:['→','Moved away','muted']};
 const isPast=c=>!!c.left;
+const schoolYear=d=>{const y=+d.slice(0,4),m=+d.slice(5,7);const s=m>=9?y:y-1;return `${s}–${String(s+1).slice(2)}`};
 const planWeeks=c=>c.ehcnaDate&&c.planDate?Math.round(daysBetween(c.ehcnaDate,c.planDate)/7):null;
 function suggestLevel(c){const n=c.needs||[];const areas=new Set(n.map(x=>NEED[x]?.[0]));
   if(!n.length)return['initial','No needs ticked yet'];
@@ -271,13 +272,34 @@ function seed(){
     child(4,'Sunflowers room',{level:'statutory',needs:['movement','finemotor','selfcare','medical','learning'],diagnosis:'Cerebral palsy',ehcStage:EHC_STAGES[3],ehcna:118,funding:['SENIF','DAF']},['Parent','Nursery','Physio','Occupational','Community Paed',"Community Children's",'Educational','Social Worker','SEND Caseworker'],{received:7,challenged:1,awaiting:1}),
     child(5,'Acorns room',{level:'targeted',needs:['hearing','speech'],diagnosis:'Hearing loss',funding:['DAF']},['Audiologist','Teacher of the Deaf','Speech','Parent'],{notcontacted:2,awaiting:1,received:1}),
     child(6,'Acorns room',{level:'initial',needs:['speech']},['Health Visitor','Parent'],{notcontacted:1,awaiting:1}),
-    ...PAST.map((p,i)=>past(7+i,p))]}
-  function past(n,p){const base=p.ehcna||addDays(p.left,-200);
-    const reqs=p.roles.map(nm=>{const si=idx(nm),sp=specialists[si];const c=addDays(base,ri(0,20)),rc=addDays(c,ri(12,45));
-      return{id:uid(),specialistId:sp.id,contact:NAMES[si],email:'',contacted:c,followUp:addDays(c,FOLLOW_UP_DAYS),received:rc,challenged:'',revised:'',notes:'',log:[{d:c,t:'Asked for report'},{d:rc,t:'Report arrived'}]}});
+    ...genPast().map((p,i)=>past(7+i,p))]}
+  function genPast(){const out=PAST.slice();const rooms=['Rainbows room','Sunflowers room','Acorns room'];const pick=a=>a[Math.floor(rnd()*a.length)];
+    const NOTE={success:['Smooth transition; the school SENCO came to the final review.','Plan arrived in time for transition visits.','Support carried straight over to Reception.'],
+      partial:['Plan arrived late, so transition was rushed.','Fewer support hours than asked for; challenged at the first review.','One report arrived after the child had started school.'],
+      not:['Council refused to assess; parents did not appeal.','Assessment refused – school to reapply in Year 1.','Support not agreed before the child moved on.'],moved:['Family moved out of the area; records sent with consent.']};
+    const PLACE={success:['Mainstream Reception with an EHC plan','Special school','Mainstream school with a resourced provision (ARP) place'],partial:['Mainstream Reception with an EHC plan','Mainstream school with a resourced provision (ARP) place']};
+    for(let k=out.length;k<50;k++){const y=2022+k%5;const q0=rnd();const level=q0<0.6?'statutory':q0<0.9?'targeted':'initial';
+      const nn=level==='initial'?1:ri(1,level==='statutory'?5:2);const needs=[];while(needs.length<nn){const n=pick(NEEDS)[1];if(!needs.includes(n))needs.push(n)}
+      let outcome='',ehcna='',plan='',stage='';let left=`${y}-07-${String(ri(15,21)).padStart(2,'0')}`;
+      if(rnd()<0.06){outcome='moved';left=addDays(left,-ri(60,250))}
+      if(level==='statutory'&&outcome!=='moved'){ehcna=addDays(left,-ri(240,330));
+        if(rnd()<0.15){if(rnd()<0.35){plan=addDays(ehcna,ri(30,42)*7);stage='Final plan issued';outcome='success'}else{stage='Council said no';outcome='not'}}
+        else{const w=Math.max(14,Math.round(14+rnd()*7+rnd()*7));plan=addDays(ehcna,w*7);stage='Final plan issued';const q=rnd();outcome=w<=20?(q<0.78?'success':'partial'):(q<0.5?'success':q<0.9?'partial':'not')}}
+      if(!outcome){const q=rnd();outcome=level==='initial'?(q<0.85?'success':'partial'):(q<0.7?'success':q<0.9?'partial':'not')}
+      const roles=new Set();needs.forEach(n=>{const c=SPEC_SEED.map((s,i)=>[s,i]).filter(([s])=>s[3].includes(n)).sort((a,b)=>a[0][4]-b[0][4]);if(c.length)roles.add(c[Math.floor(rnd()*Math.min(2,c.length))][1])});
+      roles.add(idx('Parent'));if(level==='statutory')['Nursery','Community Paed','Educational','Social Worker'].forEach(n=>roles.add(idx(n)));if(level==='initial')roles.add(idx('Health Visitor'));
+      const placement=outcome==='moved'?'Moved out of the area':(stage==='Final plan issued'&&PLACE[outcome])?pick(PLACE[outcome]):'Mainstream Reception – SEN Support';
+      out.push({room:pick(rooms),left,outcome,level,needs,stage,ehcna,plan,funding:rnd()<0.6?['SENIF']:[],placement,roles:[...roles],note:pick(NOTE[outcome])})}
+    return out}
+  function past(n,p){const base=p.ehcna||addDays(p.left,-200);const early=parseInt(p.left)<2024;
+    const reqs=p.roles.map(nm=>{const si=typeof nm==='number'?nm:idx(nm),sp=specialists[si];const person=early?ALT_NAMES[si]:NAMES[si];
+      const c=addDays(base,ri(0,20)),rc=addDays(c,Math.max(5,speed(person)+ri(-6,8)));const r={id:uid(),specialistId:sp.id,contact:person,email:'',contacted:c,followUp:addDays(c,FOLLOW_UP_DAYS),received:rc,challenged:'',revised:'',notes:'',log:[{d:c,t:'Asked for report'},{d:rc,t:'Report arrived'}]};
+      if(rnd()<0.08){r.challenged=addDays(rc,ri(2,7));r.revised=addDays(r.challenged,ri(7,21));r.log.push({d:r.challenged,t:'Challenged'},{d:r.revised,t:'New version arrived'})}return r});
     return{id:'c'+n,label:'Child'+n,room:p.room,keyWorker:'',startSchool:addDays(p.left,45),diagnosis:p.diagnosis||'',level:p.level,needs:p.needs,
       ehcStage:p.stage||EHC_STAGES[0],ehcnaDate:p.ehcna||'',planDate:p.plan||'',funding:p.funding||[],requests:reqs,
       notes:[{id:uid(),type:'mine',date:p.left,text:p.note}],left:p.left,outcome:p.outcome,placement:p.placement,outcomeNote:p.note}}}
+const ALT_NAMES=["K. Owens","T. Begum","L. Marsh","C. Byrne","H. Wood","S. Akhtar","J. Pike","N. Ellis","R. Hale","M. Quinn","D. Foster","A. Kaur","E. Stone","G. Webb","B. Nash","F. Ross","P. Lyons","W. Grey","V. Hunt","Y. Day","O. Dunn","I. Frost","U. Lamb","Z. Pope","C. Moore","T. Keane","R. Lane","S. Rowe","M. Burke","L. Holt","K. Ivy","J. Watts","H. Gill","N. Rhodes"];
+const speed=n=>{let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))%997;return 10+h%32};
 const PAST=[
  {room:'Rainbows room',left:'2026-07-17',outcome:'success',level:'statutory',needs:['speech','social','sensory'],stage:'Final plan issued',ehcna:'2025-11-03',plan:'2026-03-20',funding:['SENIF'],placement:'Mainstream Reception with an EHC plan (15 hours a week support)',roles:['Parent','Nursery','Speech','Occupational','Educational','Community Paed','Social Worker'],note:'Plan issued on time. Transition visits in June went well; school SENCO came to the final review.'},
  {room:'Sunflowers room',left:'2026-07-17',outcome:'success',level:'targeted',needs:['speech'],placement:'Mainstream Reception – SEN Support',roles:['Speech','Health Visitor','Parent'],note:'SALT programme handed to the school SENCO. No EHC plan needed.'},
@@ -346,7 +368,8 @@ function ehcDetail(c){if(c.level!=='statutory'||!c.ehcnaDate||[EHC_STAGES[0],EHC
   const late=d=>d<t?' <span class="warn">(late)</span>':'';const lines=[];
   if(c.ehcStage===EHC_STAGES[1])lines.push(`Council should say whether it will assess by <b>${fmt(d6)}</b>${late(d6)}.`);
   if(c.ehcStage===EHC_STAGES[2])lines.push(`Council should decide whether to write a plan by <b>${fmt(d16)}</b>${late(d16)}.`);
-  lines.push(`Final plan due by <b>${fmt(d20)}</b>${late(d20)}.`);
+  lines.push(`Final plan due by <b>${fmt(d20)}</b>${late(d20)}.`);const pw=DB.children.map(planWeeks).filter(Boolean);
+  if(pw.length>4){const avg=Math.round(pw.reduce((a,b)=>a+b,0)/pw.length);lines.push(`Past plans took ${avg} weeks on average, so expect it around <b>${fmt(addDays(c.ehcnaDate,avg*7))}</b>.`)}
   return `<div class="box small"><b>${esc(ehcLine(c))}</b> (asked ${fmt(c.ehcnaDate)}). ${lines.join(' ')}</div>`}
 
 /* ---------- suggestions ---------- */
@@ -368,8 +391,8 @@ function nextAction(c){const rs=c.requests.map(r=>({r,s:statusOf(r),sp:spec(r.sp
   if(!rs.length)return '<span class="muted">Nobody asked yet – see Needs</span>';
   if(rs.every(x=>x.s==='received'))return '<span class="ok">✓ All reports in</span>';
   return '<span class="muted">Waiting – nothing to do yet</span>'}
-function cardTone(c){if(isPast(c))return{success:'t-ok',not:'t-bad'}[c.outcome]||'t-grey';const rs=c.requests.map(statusOf);
-  if(rs.includes('overdue'))return 't-bad';if(rs.includes('due')||rs.includes('notcontacted'))return 't-amber';if(rs.length&&rs.every(x=>x==='received'))return 't-ok';return 't-grey'}
+function cardTone(c){if(isPast(c))return{success:'t-ok',not:'t-bad'}[c.outcome]||'t-amber';const rs=c.requests.map(statusOf);
+  if(rs.includes('overdue'))return 't-bad';if(!rs.length||rs.includes('due')||rs.includes('notcontacted'))return 't-amber';return 't-ok'}
 function childCard(c){const g=groups(c);
   if(isPast(c)){const o=OUTCOMES[c.outcome];const w=planWeeks(c);
     return `<a class="card tone ${cardTone(c)}" href="#child-${esc(c.id)}"><div class="name">${esc(c.label)}</div>
@@ -383,9 +406,8 @@ function viewHome(){const cur=DB.children.filter(c=>!isPast(c)),past=DB.children
   const seg=`<div class="seg"><button class="${ui.homeView==='current'?'on':''}" data-act="homeView" data-v="current">Current (${cur.length})</button><button class="${ui.homeView==='past'?'on':''}" data-act="homeView" data-v="past">Past (${past.length})</button></div>`;
   const head=`<div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><h1>Children</h1><span class="spacer"></span>${ui.homeView==='current'?'<button class="btn sm" data-act="addChild">+ Add</button>':''}</div>`;
   if(ui.homeView==='past'){const f=ui.pastFilter;const list=past.filter(c=>f==='all'||c.outcome===f).sort((a,b)=>b.left.localeCompare(a.left));
-    return `${head}${seg}<div class="key"><span class="t-ok"><i></i>Got the support they needed</span><span class="t-grey"><i></i>Partly or moved</span><span class="t-bad"><i></i>Didn't</span></div>
-    <div class="grid">${list.map(childCard).join('')||'<div class="empty">None.</div>'}</div>`}
-  return `${head}${seg}<div class="key"><span class="t-bad"><i></i>Needs chasing</span><span class="t-amber"><i></i>To do soon</span><span class="t-grey"><i></i>Waiting</span><span class="t-ok"><i></i>All in</span></div>
+    return `${head}${seg}${[...new Set(list.map(c=>schoolYear(c.left)))].map(y=>{const xs=list.filter(c=>schoolYear(c.left)===y);return `<h2 class="grp">${y} · ${xs.length} children</h2><div class="grid" style="margin-top:0">${xs.map(childCard).join('')}</div>`}).join('')||'<div class="empty">None.</div>'}`}
+  return `${head}${seg}
   <div class="grid">${cur.map(childCard).join('')}</div>`}
 function reqActs(c,r){const s=statusOf(r);const A=(act,l,cls='')=>`<button class="btn sm ${cls}" data-act="${act}" data-c="${esc(c.id)}" data-r="${esc(r.id)}">${l}</button>`;
   if(s==='notcontacted')return A('qAsk',"I've asked for the report",'primary');
@@ -444,6 +466,10 @@ function viewSummary(){const cur=DB.children.filter(c=>!isPast(c)),past=DB.child
   const tiles=[[cur.length,'children you\'re supporting now'],[overdue,'reports overdue to chase'],[counted.length?Math.round(ok/counted.length*100)+'%':'—',`of past children got the support they needed (${ok} of ${counted.length})`],[avgW?avgW+' wks':'—','average time to an EHC plan (target 20)']];
   const oc=Object.entries(OUTCOMES).map(([k,v])=>[v[1],past.filter(c=>c.outcome===k).length]);const ocMax=Math.max(1,...oc.map(x=>x[1]));
   const wMax=Math.max(24,...ws.map(x=>x.w));
+  const years=[...new Set(ws.map(x=>schoolYear(x.c.left)))].sort().map(y=>{const xs=ws.filter(x=>schoolYear(x.c.left)===y);return{y,n:xs.length,late:xs.filter(x=>x.w>20).length,avg:Math.round(xs.reduce((a,b)=>a+b.w,0)/xs.length)}});
+  const yrsOut=[...new Set(counted.map(c=>schoolYear(c.left)))].sort().map(y=>{const xs=counted.filter(c=>schoolYear(c.left)===y);const ok=xs.filter(c=>c.outcome==='success').length;return{y,n:xs.length,ok,pct:Math.round(ok/xs.length*100)}});
+  const rd=new Map();DB.children.forEach(c=>c.requests.forEach(r=>{if(!r.contacted||!r.received)return;const sp=spec(r.specialistId);if(!sp||sp.group==='Other')return;if(!rd.has(sp.id))rd.set(sp.id,{role:sp.role,d:[]});rd.get(sp.id).d.push(daysBetween(r.contacted,r.received))}));
+  const roleDays=[...rd.values()].filter(r=>r.d.length>=3).map(r=>({role:r.role,n:r.d.length,avg:Math.round(r.d.reduce((a,b)=>a+b,0)/r.d.length)})).sort((a,b)=>b.avg-a.avg);const rdMax=Math.max(1,...roleDays.map(r=>r.avg));
   const chase=cur.map(c=>[c.label,groups(c).overdue,groups(c)]).sort((a,b)=>b[1]-a[1]);const chMax=Math.max(1,...chase.map(x=>x[1]));
   const all=assessorStats();const dMax=Math.max(1,...all.map(a=>a.avg||0));const rated=all.filter(a=>a.past),later=all.filter(a=>!a.past);
   const row=a=>`<div class="req" style="cursor:default"><div class="who"><b>${esc(a.name)}</b><div class="st muted">${esc(a.role)}</div>
@@ -455,10 +481,14 @@ function viewSummary(){const cur=DB.children.filter(c=>!isPast(c)),past=DB.child
    <div class="card"><h2>How past children got on</h2><p class="muted small">${past.length} children who have left nursery.</p>${oc.map(([l,n])=>hbar(esc(l),n,ocMax,String(n))).join('')}</div>
    <div class="card"><h2>Reports to chase now</h2><p class="muted small">Overdue reports for each current child.</p>${chase.map(([l,n,g])=>hbar(esc(l),n,chMax,String(n),'',`${l}: ${n} overdue, ${g.done} of ${g.total} reports in`)).join('')}</div>
   </div>
-  <div class="card" style="margin-top:14px"><h2>How long EHC plans took</h2><p class="muted small">Weeks from asking the council to the final plan. The line is the 20-week legal deadline.</p>
-   ${ws.sort((a,b)=>b.c.left.localeCompare(a.c.left)).map(({c,w})=>hbar(`<a href="#child-${esc(c.id)}">${esc(c.label)}</a>`,w,wMax,`${w} wks${w>20?' · late':''}`,`<b class="target" style="left:${20/wMax*100}%"></b>`,`${c.label}: ${w} weeks (left ${fmt(c.left)})`)).join('')||'<p class="muted">No EHC plans finished yet.</p>'}</div>
+  <div class="card" style="margin-top:14px"><h2>EHC plans, year by year</h2><p class="muted small">Average weeks from asking the council to the final plan. The line is the 20-week legal deadline.</p>
+   ${years.map(y=>hbar(y.y,y.avg||0,wMax,y.avg?`${y.avg} wks`:'—',`<b class="target" style="left:${20/wMax*100}%"></b>`,`${y.y}: ${y.n} plans, ${y.late} late`)).join('')||'<p class="muted">No EHC plans finished yet.</p>'}</div>
+  <div class="two-col" style="margin-top:14px">
+   <div class="card"><h2>Got the support they needed</h2><p class="muted small">By the year children left (not counting moves).</p>${yrsOut.map(y=>hbar(y.y,y.pct,100,`${y.pct}%`,'',`${y.y}: ${y.ok} of ${y.n}`)).join('')}</div>
+   <div class="card"><h2>How long reports take</h2><p class="muted small">Average days from asking to the report arriving. Slowest first.</p>${roleDays.slice(0,10).map(r=>hbar(esc(r.role.replace(/ \(.*\)/,'')),r.avg,rdMax,`${r.avg} days`,'',`${r.role}: ${r.n} reports`)).join('')}</div>
+  </div>
   <div class="card" style="margin-top:14px"><h2>Assessors</h2><p class="muted small">Ranked by how many of their children went on to get the support they needed. Outcomes depend on many things – use this as a guide, not a judgement of the person.</p>
-   ${table(rated)}${later.length?`<details style="margin-top:12px"><summary class="small" style="cursor:pointer">${later.length} more not rated yet (none of their children have left)</summary>${table(later)}</details>`:''}</div>`}
+   ${table(rated.slice(0,8))}${rated.length>8||later.length?`<details style="margin-top:12px"><summary class="small" style="cursor:pointer;color:var(--brand)">Show everyone else (${rated.length-8+later.length})</summary>${table([...rated.slice(8),...later])}</details>`:''}</div>`}
 function usedCount(id){return DB.children.filter(c=>c.requests.some(r=>r.specialistId===id)).length}
 function viewSpecialists(){
   return `<div class="row" style="flex-wrap:nowrap"><h1>Specialists</h1><span class="spacer"></span><button class="btn primary" data-act="openSpec" data-id="">+ Add</button></div><p class="muted">Everyone you can ask for a report. Tap someone to change their details.</p>
