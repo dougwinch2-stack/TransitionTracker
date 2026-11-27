@@ -30,7 +30,7 @@ nav a.on{color:var(--ink);background:var(--soft);font-weight:700}
 main{max-width:1040px;margin:0 auto;padding:22px 16px 90px}
 h1{font-size:clamp(26px,4vw,32px);line-height:1.15;margin:0 0 4px}
 h2{font-size:19px;margin:0 0 6px}h3{font-size:16px;margin:18px 0 6px}
-p{margin:0 0 10px}.muted{color:var(--muted)}.small{font-size:15px}.warn{color:var(--red);font-weight:700}.ok{color:var(--green)}
+p{margin:0 0 10px}.muted{color:var(--muted)}.small{font-size:15px}.warn{color:var(--red);font-weight:700}.red{color:var(--red)}.ok{color:var(--green)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.spacer{flex:1}
 .btn{border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;padding:8px 14px;border-radius:10px;font:inherit;font-size:16px;cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--muted)}
@@ -72,7 +72,7 @@ a.card{display:block;color:inherit;text-decoration:none}a.card:hover{border-colo
 .area{margin-bottom:16px}.area h3{margin:0 0 2px}
 .levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
 .level{position:relative;display:block;border:2px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;background:var(--card)}
-.level.on{border-color:var(--brand)}.level input{position:absolute;opacity:0}
+.level.on{border-color:var(--brand)}.level input{position:absolute;opacity:0;left:0;top:0;width:1px;height:1px}
 .level b{display:block;font-size:17px}.level span{font-size:14px;color:var(--muted)}
 .tagS{display:inline-block;font-size:12px;font-weight:700;color:var(--brand);border:1px solid var(--brand);border-radius:99px;padding:0 8px;margin-left:6px;vertical-align:2px}
 .box{background:var(--soft);border-radius:12px;padding:14px 16px;margin-top:10px}
@@ -183,7 +183,7 @@ function statusOf(r){const t=today();
 const GROUP_OF={overdue:'todo',due:'todo',notcontacted:'todo',awaiting:'waiting',challenged:'waiting',received:'done'};
 const ORDER={overdue:0,due:1,notcontacted:2,challenged:3,awaiting:4,received:5};
 function statusLine(r){const s=statusOf(r),t=today();return{
-  overdue:`<span class="warn">${daysBetween(r.followUp,t)} days late – chase</span>`,
+  overdue:`<span class="red">${daysBetween(r.followUp,t)} days late</span>`,
   due:`Follow up by ${fmtDay(r.followUp)}`,
   notcontacted:`<span class="muted">Not asked yet</span>`,
   awaiting:`<span class="muted">Asked ${fmt(r.contacted)} – waiting</span>`,
@@ -395,16 +395,16 @@ function reqActs(c,r){const s=statusOf(r);const A=(act,l,cls='')=>`<button class
   if(s==='challenged')return A('qRevised','New version arrived','primary')+A('qChase',"I've chased them");
   return A('qReceived','Report arrived','primary')+A('qChase',"I've chased them")}
 function viewReports(c){const g=groups(c);
-  const segs=[['todo','To do',g.todo],['waiting','Waiting',g.waiting],['done','Done',g.done],['all','All',g.total]]
+  const segs=[['todo','To do',g.todo],['waiting','Waiting',g.waiting],['done','Done',g.done]]
     .map(([k,l,n])=>`<button class="${ui.group===k?'on':''}" data-act="group" data-g="${k}">${l} (${n})</button>`).join('');
   let rs=c.requests.filter(r=>ui.group==='all'||GROUP_OF[statusOf(r)]===ui.group);
   rs.sort((a,b)=>ORDER[statusOf(a)]-ORDER[statusOf(b)]||(a.followUp||'9').localeCompare(b.followUp||'9'));
   return `<div class="seg">${segs}</div>
-  <div class="row" style="margin-bottom:6px;flex-wrap:nowrap">${c.requests.length>8?`<input id="reqSearch" type="search" placeholder="Find…" value="${esc(ui.q)}" style="max-width:280px;flex:1" aria-label="Find a specialist">`:''}<span class="spacer"></span><button class="btn" data-act="openAdd">+ Add</button></div>
   <div id="reqList">${rs.map(r=>{const sp=spec(r.specialistId)||{role:'Unknown',service:''};
     return `<div class="req" tabindex="0" data-act="openReq" data-c="${esc(c.id)}" data-r="${esc(r.id)}" data-hay="${esc((sp.role+' '+sp.service+' '+r.contact).toLowerCase())}">
     <div class="who"><b>${esc(sp.role)}</b><div class="st">${statusLine(r)}</div></div><span class="chev" aria-hidden="true">›</span></div>`}).join('')
-    ||`<div class="empty">${ui.group==='todo'?'Nothing to do here right now.':'Nothing here.'}</div>`}</div>`}
+    ||`<div class="empty">${ui.group==='todo'?'Nothing to do here right now.':'Nothing here.'}</div>`}</div>
+  <button class="btn link" style="margin-top:8px" data-act="openAdd">+ Add someone</button>`}
 function viewNeeds(c){const sug=suggestLevel(c);const sg=suggestions(c);const onList=new Set(c.requests.map(r=>r.specialistId));const toAdd=sg.filter(x=>!onList.has(x.s.id));
   const areas=Object.entries(AREAS).map(([k,name])=>`<div class="area"><h3>${esc(name)}</h3><div class="checks">${NEEDS.filter(n=>n[0]===k).map(n=>`<label><input type="checkbox" data-need="${n[1]}" ${c.needs.includes(n[1])?'checked':''}><span>${esc(n[2])}</span></label>`).join('')}</div></div>`).join('');
   const levels=Object.entries(LEVELS).map(([k,[t,d]])=>`<label class="level ${c.level===k?'on':''}"><input type="radio" name="level" data-level="${k}" ${c.level===k?'checked':''}><b>${t}${sug[0]===k?'<span class="tagS">Suggested</span>':''}</b><span>${d}</span></label>`).join('');
@@ -424,12 +424,11 @@ function pastBox(c){const o=OUTCOMES[c.outcome]||['','No outcome recorded yet','
 function viewChild(id){const c=child(id);if(!c)return '<div class="empty">Child not found. <a href="#">Back to children</a></div>';const g=groups(c);
   const tabs=[['needs','Needs'],['reports',`Reports (${g.total})`],['notes',`Notes (${c.notes.length})`]].map(([t,l])=>`<button class="tab ${ui.tab===t?'on':''}" data-act="tab" data-t="${t}">${l}</button>`).join('');
   const lvl=c.level==='statutory'?ehcLine(c):LEVELS[c.level][0]+' support';
-  return `<a href="#" class="small" data-act="backHome" data-v="${isPast(c)?'past':'current'}">← ${isPast(c)?'Past children':'All children'}</a>
-   <div class="row" style="margin-top:8px;align-items:flex-start;flex-wrap:nowrap"><div><h1>${esc(c.label)}</h1>
-   <div class="muted">${[c.room,c.keyWorker,c.startSchool?'starts school '+fmt(c.startSchool):''].filter(Boolean).map(esc).join(' · ')}</div>
-   <div style="margin-top:6px">${esc(c.level==='statutory'&&ehcDetail(c)?'EHC needs assessment':lvl)}${c.diagnosis?` · <span class="muted">${esc(c.diagnosis)}</span>`:''}</div></div>
-   <span class="spacer"></span><button class="btn" data-act="openChild">Edit</button></div>
-   ${isPast(c)?pastBox(c):ui.tab!=='needs'?ehcDetail(c):''}
+  const k=c.level==='statutory'&&c.ehcnaDate&&![EHC_STAGES[0],EHC_STAGES[4],EHC_STAGES[5]].includes(c.ehcStage);
+  const sub=isPast(c)?'':k?`${esc(ehcLine(c))} · final plan due ${fmt(addDays(c.ehcnaDate,140))}`:esc(c.level==='statutory'?ehcLine(c):LEVELS[c.level][0]+' support');
+  return `<a href="#" class="small" data-act="backHome" data-v="${isPast(c)?'past':'current'}">‹ ${isPast(c)?'Past children':'Children'}</a>
+   <div class="row" style="margin-top:6px;flex-wrap:nowrap"><h1>${esc(c.label)}</h1><span class="spacer"></span><button class="btn sm" data-act="openChild">Edit</button></div>
+   ${sub?`<div class="muted">${sub}</div>`:''}${isPast(c)?pastBox(c):''}
    <div class="tabs" role="tablist">${tabs}</div>
    <div class="panel">${ui.tab==='needs'?viewNeeds(c):ui.tab==='notes'?viewNotes(c):viewReports(c)}</div>`}
 function hbar(label,val,max,txt,extra='',tip=''){return `<div class="hb" title="${esc(tip||label+': '+txt)}"><div class="hb-l">${label}</div><div class="hb-t"><i style="width:${max?Math.max(val/max*100,val?2:0):0}%"></i>${extra}</div><div class="hb-v">${txt}</div></div>`}
