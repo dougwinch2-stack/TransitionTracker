@@ -118,6 +118,10 @@ details.more{border-top:1px solid var(--line);padding-top:12px}details.more summ
 .facts{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:15px;margin-top:4px}
 .card.tone{border-left:6px solid var(--tone)}.t-bad{--tone:var(--red)}.t-amber{--tone:light-dark(#c98a00,#f0b64a)}.t-ok{--tone:var(--green)}.t-grey{--tone:light-dark(#c4c4be,#565d60)}
 .key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin-top:8px}.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--tone);vertical-align:-1px}
+.x{margin-left:auto;background:none;border:0;color:var(--muted);font-size:30px;line-height:1;padding:0 4px;cursor:pointer;min-width:44px;min-height:44px}
+.tl{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line)}.tl li{padding:5px 0;font-size:16px}.tl em{font-style:normal;color:var(--muted);display:inline-block;min-width:4.2em;margin-right:8px}
+.tl .next-step{color:var(--muted)}
+.drawer h3{margin:22px 0 8px;font-size:14px;color:var(--muted);font-weight:700}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:11px 18px;border-radius:10px;font-size:15px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -241,7 +245,7 @@ function seed(){
   const specialists=SPEC_SEED.map((s,i)=>({id:'s'+(i+1),role:s[0],service:s[1],group:s[2],assesses:s[3],priority:s[4]}));
   const idx=n=>{const i=SPEC_SEED.findIndex(s=>s[0].startsWith(n));if(i<0)throw new Error('No specialist '+n);return i};
   const expand=o=>{const out=[];Object.entries(o).forEach(([k,n])=>{for(let i=0;i<n;i++)out.push(k)});for(let i=out.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out};
-  const mk=(si,kind)=>{const sp=specialists[si];const r={id:uid(),specialistId:sp.id,contact:NAMES[si]+' · '+sp.service,email:'',contacted:'',followUp:'',received:'',challenged:'',revised:'',notes:'',log:[]};
+  const mk=(si,kind)=>{const sp=specialists[si];const r={id:uid(),specialistId:sp.id,contact:NAMES[si],email:'',contacted:'',followUp:'',received:'',challenged:'',revised:'',notes:'',log:[]};
     if(kind==='notcontacted')return r;let c;
     if(kind==='awaiting')c=addDays(t,-ri(1,9));else if(kind==='due')c=addDays(t,-ri(11,13));else if(kind==='overdue')c=addDays(t,-ri(18,45));else if(kind==='received')c=addDays(t,-ri(35,80));else c=addDays(t,-ri(45,70));
     r.contacted=c;r.followUp=addDays(c,FOLLOW_UP_DAYS);r.log.push({d:c,t:'Asked for report'});
@@ -270,7 +274,7 @@ function seed(){
     ...PAST.map((p,i)=>past(7+i,p))]}
   function past(n,p){const base=p.ehcna||addDays(p.left,-200);
     const reqs=p.roles.map(nm=>{const si=idx(nm),sp=specialists[si];const c=addDays(base,ri(0,20)),rc=addDays(c,ri(12,45));
-      return{id:uid(),specialistId:sp.id,contact:NAMES[si]+' · '+sp.service,email:'',contacted:c,followUp:addDays(c,FOLLOW_UP_DAYS),received:rc,challenged:'',revised:'',notes:'',log:[{d:c,t:'Asked for report'},{d:rc,t:'Report arrived'}]}});
+      return{id:uid(),specialistId:sp.id,contact:NAMES[si],email:'',contacted:c,followUp:addDays(c,FOLLOW_UP_DAYS),received:rc,challenged:'',revised:'',notes:'',log:[{d:c,t:'Asked for report'},{d:rc,t:'Report arrived'}]}});
     return{id:'c'+n,label:'Child'+n,room:p.room,keyWorker:'',startSchool:addDays(p.left,45),diagnosis:p.diagnosis||'',level:p.level,needs:p.needs,
       ehcStage:p.stage||EHC_STAGES[0],ehcnaDate:p.ehcna||'',planDate:p.plan||'',funding:p.funding||[],requests:reqs,
       notes:[{id:uid(),type:'mine',date:p.left,text:p.note}],left:p.left,outcome:p.outcome,placement:p.placement,outcomeNote:p.note}}}
@@ -485,16 +489,20 @@ function viewSettings(){const c=ghCfg()||{owner:'',repo:'',branch:'main',path:'d
 
 /* ---------- drawers ---------- */
 function drawerReq(d){const c=child(d.c),r=findReq(d.c,d.r);if(!r)return '';const sp=spec(r.specialistId)||{role:'Unknown',service:''};
-  return `<div class="row"><h2 style="margin:0">${esc(sp.role)}</h2><span class="spacer"></span><button class="btn link" data-act="close">Close</button></div>
-  <p class="muted small">${esc(c.label)} · ${esc(sp.service)}</p>
-  <p style="font-size:18px">${statusLine(r)}</p><div class="bigacts">${reqActs(c,r)}</div>
-  <details class="more"><summary>Dates, contact and history</summary>
-  <label class="f">Contact name<input data-bind="contact" value="${esc(r.contact)}"></label>
-  <label class="f">Email or phone<input data-bind="email" value="${esc(r.email)}"></label>
-  <div class="two">${Object.entries(DATE_FIELDS).map(([f,l])=>`<label class="f">${l}<input type="date" data-bind="${f}" value="${esc(r[f])}"></label>`).join('')}</div>
-  <label class="f">Notes<textarea data-bind="notes">${esc(r.notes)}</textarea></label>
-  <h3>What's happened</h3><div class="log">${r.log.slice().reverse().map(e=>`<div><em>${fmt(e.d)}</em>${esc(e.t)}</div>`).join('')||'<div class="muted">Nothing yet</div>'}</div>
-  <div style="margin-top:24px">${armBtn('delReq','Remove from '+c.label,'danger')}</div></details>`}
+  const who=(r.contact||'').split('·')[0].trim();const st=statusOf(r);const t=today();
+  const next=['overdue','due','awaiting','challenged'].includes(st)&&r.followUp?`<li class="next-step"><em>${fmt(r.followUp)}</em>${r.followUp<t?'Follow-up was due':'Follow up by then'}</li>`:'';
+  const tl=r.log.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(e=>`<li><em>${fmt(e.d)}</em>${esc(e.t)}</li>`).join('');
+  const link=v=>/@/.test(v)?`<a href="mailto:${esc(v)}">${esc(v)}</a>`:/^[+\d][\d\s]{6,}$/.test(v)?`<a href="tel:${esc(v.replace(/\s/g,''))}">${esc(v)}</a>`:esc(v);
+  return `<div class="row"><h2 style="margin:0">${esc(sp.role)}</h2><button class="x" data-act="close" aria-label="Close">×</button></div>
+  <p class="muted small" style="margin:2px 0 0">${esc(c.label)}${who?' · '+esc(who):''}</p>
+  <p style="font-size:18px;margin:12px 0 0">${statusLine(r)}</p>
+  <div class="bigacts">${reqActs(c,r)}</div>
+  <h3>What's happened</h3><ul class="tl">${next}${tl||'<li class="muted">Nothing yet</li>'}</ul>
+  <h3>Contact</h3>${ui.editContact?`<label class="f">Name<input data-bind="contact" value="${esc(r.contact)}"></label><label class="f">Email or phone<input data-bind="email" value="${esc(r.email)}"></label><button class="btn sm" data-act="toggle" data-k="editContact">Done</button>`
+   :`<p style="margin:0">${esc(who||sp.service)}${r.email?'<br>'+link(r.email):''} <button class="btn link sm" data-act="toggle" data-k="editContact">${r.email||who?'Change':'Add details'}</button></p>`}
+  <h3>Notes</h3><textarea data-bind="notes" rows="3" placeholder="Anything to remember about this report" style="min-height:80px">${esc(r.notes)}</textarea>
+  ${ui.editDates?`<h3>Correct a date</h3><div class="two">${Object.entries(DATE_FIELDS).map(([f,l])=>`<label class="f">${l}<input type="date" data-bind="${f}" value="${esc(r[f])}"></label>`).join('')}</div><button class="btn sm" data-act="toggle" data-k="editDates">Done</button>`:''}
+  <div class="row" style="margin-top:22px;gap:4px 16px">${ui.editDates?'':'<button class="btn link sm" style="padding-left:0" data-act="toggle" data-k="editDates">Correct a date</button>'}${armBtn('delReq','Remove from '+c.label,'link sm danger')}</div>`}
 function drawerChild(d){const c=child(d.c);if(!c)return '';const F=(f,l,type='text')=>`<label class="f">${l}<input type="${type}" data-cbind="${f}" value="${esc(c[f])}"></label>`;
   return `<div class="row"><h2 style="margin:0">Edit ${esc(c.label)}</h2><span class="spacer"></span><button class="btn link" data-act="close">Done</button></div><div style="height:12px"></div>
   ${F('label','Name on card')}${F('room','Room')}${F('keyWorker','Key person')}${F('startSchool','Starts school','date')}${F('diagnosis','Diagnosis (if any)')}
@@ -542,7 +550,8 @@ const quick={
 function act(a,ds){
   if(quick[a]){const r=findReq(ds.c,ds.r);if(r){toast(quick[a](r));ui.drawer=null;save();render()}return}
   switch(a){
-  case 'openReq':ui.drawer={type:'req',c:ds.c,r:ds.r};ui.armed=null;break;
+  case 'openReq':ui.drawer={type:'req',c:ds.c,r:ds.r};ui.armed=null;ui.editContact=false;ui.editDates=false;break;
+  case 'toggle':ui[ds.k]=!ui[ds.k];break;
   case 'openChild':ui.drawer={type:'child',c:ui.childId};ui.armed=null;break;
   case 'openAdd':ui.drawer={type:'add',c:ui.childId};break;
   case 'openSpec':ui.drawer={type:'spec',id:ds.id};ui.armed=null;break;
