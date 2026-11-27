@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transition Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* VOICE: plain, calm, teacher-friendly – words over charts
+   IDEA: a paper case folder – one card per child, a short "who to chase" list inside
+   PICTURE: the child's list of reports, written as plain sentences
+   COLOUR and TYPE: white cards on soft grey, one teal for buttons, red only for "overdue"; Atkinson Hyperlegible
+   LAYOUT: children grid -> child page with three tabs: Needs | Reports | Notes */
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f5f3,#151718);--card:light-dark(#fff,#1e2122);--ink:light-dark(#222526,#e9ebea);--muted:light-dark(#686d70,#a2a8aa);--line:light-dark(#e2e2de,#303436);
+--brand:light-dark(#1f5d6b,#7cc3d0);--brand-bg:light-dark(#1f5d6b,#2a6f7d);--soft:light-dark(#f0f4f4,#232a2b);--hover:light-dark(#fafaf8,#232627);
+--red:light-dark(#b3261e,#ff8a80);--green:light-dark(#2e7d32,#8fd694);--r:12px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--brand)}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+.bar{max-width:1040px;margin:0 auto;padding:8px 16px;display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap}
+.logo{font-weight:700;font-size:19px;color:var(--ink);text-decoration:none;margin-right:auto}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav a{color:var(--muted);text-decoration:none;padding:8px 11px;border-radius:9px;font-size:16px}
+nav a.on{color:var(--ink);background:var(--soft);font-weight:700}
+#sync{font-size:13px;color:var(--muted);max-width:1040px;margin:0 auto;padding:0 16px 6px}
+main{max-width:1040px;margin:0 auto;padding:22px 16px 90px}
+h1{font-size:clamp(26px,4vw,32px);line-height:1.15;margin:0 0 4px}
+h2{font-size:19px;margin:0 0 6px}h3{font-size:16px;margin:18px 0 6px}
+p{margin:0 0 10px}.muted{color:var(--muted)}.small{font-size:15px}.warn{color:var(--red);font-weight:700}.ok{color:var(--green)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.spacer{flex:1}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;padding:8px 14px;border-radius:10px;font:inherit;font-size:16px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--brand-bg);border-color:var(--brand-bg);color:#fff}
+.btn.sm{min-height:38px;padding:5px 12px;font-size:15px}
+.btn.link{background:none;border-color:transparent;color:var(--brand);padding-inline:6px}
+.btn.danger{color:var(--red)}.btn.arm{background:var(--red);border-color:var(--red);color:#fff}
+:focus-visible{outline:3px solid #6fb7c4;outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);width:100%}
+textarea{min-height:100px;resize:vertical}
+label.f{display:block;font-size:14px;color:var(--muted);margin-bottom:14px}label.f>*{margin-top:4px}
+.note-demo{font-size:14px;color:var(--muted);margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin-top:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+a.card{display:block;color:inherit;text-decoration:none}a.card:hover{border-color:var(--muted)}
+.card .name{font-size:21px;font-weight:700}
+.prog{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:14px 0 6px}.prog i{display:block;height:100%;background:var(--brand)}
+.card .next{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:22px 0 0}
+.tab{flex:none;padding:12px 16px;border:0;background:none;font:inherit;font-size:17px;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent}
+.tab.on{color:var(--ink);border-bottom-color:var(--brand);font-weight:700}
+.panel{background:var(--card);border:1px solid var(--line);border-top:0;border-radius:0 0 var(--r) var(--r);padding:18px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.seg button{font:inherit;font-size:15px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 14px;cursor:pointer;min-height:40px}
+.seg button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.req{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;padding:14px 6px;border-top:1px solid var(--line);cursor:pointer}
+.req:hover{background:var(--hover)}
+.req .who{flex:1 1 230px}.req .who b{display:block;line-height:1.3}.req .who span{font-size:14px;color:var(--muted)}
+.req .st{flex:1 1 220px;font-size:15px}.req .acts{display:flex;gap:6px;flex-wrap:wrap}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(470px,100%);background:var(--card);z-index:21;padding:20px 20px 40px;overflow:auto;box-shadow:-10px 0 30px rgba(0,0,0,.15)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.log div{font-size:15px;padding:3px 0}.log em{font-style:normal;color:var(--muted);margin-right:10px}
+.note{border-top:1px solid var(--line);padding:14px 0}
+.note .meta{font-size:14px;color:var(--muted);margin-bottom:4px;display:flex;gap:10px;align-items:center}
+.note p{margin:0;white-space:pre-wrap}
+.checks label{display:flex;gap:12px;align-items:center;padding:9px 4px;border-top:1px solid var(--line);cursor:pointer}
+.checks input{width:22px;height:22px;flex:none;accent-color:var(--brand-bg)}
+.area{margin-bottom:16px}.area h3{margin:0 0 2px}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.level{position:relative;display:block;border:2px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;background:var(--card)}
+.level.on{border-color:var(--brand)}.level input{position:absolute;opacity:0}
+.level b{display:block;font-size:17px}.level span{font-size:14px;color:var(--muted)}
+.tagS{display:inline-block;font-size:12px;font-weight:700;color:var(--brand);border:1px solid var(--brand);border-radius:99px;padding:0 8px;margin-left:6px;vertical-align:2px}
+.box{background:var(--soft);border-radius:12px;padding:14px 16px;margin-top:10px}
+.sugg{display:flex;gap:10px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}.sugg:first-child{border-top:0}
+.sugg .who{flex:1 1 220px}.sugg .who span{display:block;font-size:14px;color:var(--muted)}
+.section{margin-top:26px}
+.t{width:100%;border-collapse:collapse}.t td,.t th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}.t th{font-size:14px;color:var(--muted)}
+.gsec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:14px}.gsec h2{font-size:17px}
+.gterm{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:2px 18px;padding:9px 0;border-top:1px solid var(--line);font-size:16px}.gterm a{overflow-wrap:anywhere}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}.tools input{max-width:300px}.tools select{max-width:320px}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:11px 18px;border-radius:10px;font-size:15px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(max-width:600px){.two{grid-template-columns:1fr}.gterm{grid-template-columns:1fr}.tab{padding:12px 12px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{border:0;padding:3px 0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="logo" href="#">Transition Tracker</a>
+    <nav id="nav"><a href="#" data-r="home">Children</a><a href="#specialists" data-r="specialists">Specialists</a><a href="#glossary" data-r="glossary">Glossary</a><a href="#settings" data-r="settings">Settings</a></nav>
+  </div>
+  <div id="sync">Loading…</div>
+</header>
+<main id="app"></main>
+<div id="drawer"></div>
+<div id="toast"></div>
+<script type="application/json" id="glossary">{"s":["Conditions and additional needs – Neurodevelopmental conditions","Conditions and additional needs – Speech, language and communication","Conditions and additional needs – Learning and developmental difficulties","Conditions and additional needs – Emotional, behavioural and sensory needs","Conditions and additional needs – Physical and medical needs","The four official areas of SEND","Assessment, planning and educational terminology","How the support process works","How the support process works – Three levels of provision","Support within nurseries and schools","Support within nurseries and schools – Specialist school provision","Local authority support","NHS and healthcare support","NHS and healthcare support – Other healthcare terminology","Funding and financial support","Funding and financial support – Funding available to families","Specialist interventions and approaches","Education, Health and Care Plans","Other organisations and charities","Legislation, guidance and regulatory bodies","Safeguarding and multi-agency terminology","Useful resources for Essex"],"t":[[0,"ASD / ASC","Autism Spectrum Disorder / Condition"],[0,"ADHD","Attention Deficit Hyperactivity Disorder"],[0,"AuDHD","Informal term for co-occurring autism and ADHD"],[0,"DCD","Developmental Coordination Disorder (dyspraxia)"],[0,"GDD","Global Developmental Delay"],[0,"ID / LD","Intellectual Disability / Learning Disability"],[0,"PDA","Pathological Demand Avoidance – debated autism profile, not a standalone recognised diagnosis"],[0,"FASD","Foetal Alcohol Spectrum Disorder"],[0,"Fragile X syndrome","Genetic condition affecting development and learning"],[0,"Down syndrome","Genetic condition associated with varying developmental and learning needs"],[1,"SLCN","Speech, Language and Communication Needs"],[1,"DLD","Developmental Language Disorder"],[1,"Speech sound disorder","Difficulty producing particular speech sounds"],[1,"Receptive language difficulties","Difficulty understanding language"],[1,"Expressive language difficulties","Difficulty communicating thoughts and needs"],[1,"Selective mutism","Anxiety-related inability to speak in certain situations"],[1,"Echolalia","Repetition of words or phrases"],[1,"Social communication difficulties","Difficulties with social use of communication"],[1,"Childhood apraxia of speech","Difficulty planning movements required for speech"],[1,"AAC","Augmentative and Alternative Communication"],[2,"SpLD","Specific Learning Difficulties"],[2,"MLD","Moderate Learning Difficulties"],[2,"SLD","Severe Learning Difficulties"],[2,"PMLD","Profound and Multiple Learning Difficulties"],[2,"Dyslexia","Difficulties primarily affecting reading and spelling"],[2,"Dyscalculia","Difficulties with numbers and mathematical concepts"],[2,"Dysgraphia","Difficulties with written expression or handwriting"],[2,"Executive dysfunction","Difficulties with planning, attention, memory and self-management"],[2,"Developmental delay","Development progressing more slowly than expected"],[3,"SEMH","Social, Emotional and Mental Health needs"],[3,"Emotional dysregulation","Difficulty managing emotional responses"],[3,"Sensory processing differences","Differences in processing sensory information"],[3,"Sensory seeking","Actively seeking sensory stimulation"],[3,"Sensory avoidance","Avoiding uncomfortable sensory stimulation"],[3,"Attachment difficulties","Difficulties associated with forming secure relationships"],[3,"ACEs","Adverse Childhood Experiences"],[3,"EBSA","Emotionally Based School Avoidance, more common in school-aged children"],[3,"Interoception","Awareness of internal bodily signals, such as hunger or needing the toilet"],[3,"Proprioception","Awareness of body position and movement"],[3,"Vestibular processing","Processing information about balance and movement"],[3,"ARFID","Avoidant/Restrictive Food Intake Disorder"],[4,"VI","Visual Impairment"],[4,"HI","Hearing Impairment"],[4,"MSI","Multi-Sensory Impairment"],[4,"PD","Physical Disability"],[4,"CP","Cerebral Palsy"],[4,"Hypermobility","Increased range of joint movement, sometimes affecting physical development"],[4,"Complex medical needs","Conditions requiring additional medical or care arrangements"],[5,"Communication and Interaction","Autism, speech and language difficulties, social communication and"],[5,"(C&I)","understanding instructions."],[5,"Cognition and Learning (C&L)","Developmental delay, learning difficulties, memory, understanding and processing information."],[5,"Social, Emotional and Mental Health (SEMH)","Anxiety, emotional regulation, attachment, attention and behavioural needs."],[5,"Sensory and/or Physical Needs","Hearing, vision, mobility, sensory processing, physical disabilities and"],[5,"(S&P)","accessibility."],[6,"SEND","Special Educational Needs and Disabilities"],[6,"SENCO / SENDCO","Special Educational Needs Coordinator"],[6,"EYFS","Early Years Foundation Stage"],[6,"EY SEND","Early Years SEND"],[6,"PVI","Private, Voluntary and Independent early years providers"],[6,"APDR","Assess, Plan, Do, Review"],[6,"Graduated Approach","Progressive identification and provision of support"],[6,"SEN Support","Additional educational provision without necessarily requiring an EHCP"],[6,"OA","Ordinarily Available Provision"],[6,"QFT","Quality First Teaching"],[6,"HQP","High-Quality Practice"],[6,"EHCNA","Education, Health and Care Needs Assessment"],[6,"EHCP","Education, Health and Care Plan"],[6,"IEP","Individual Education Plan"],[6,"ISP","Individual Support Plan"],[6,"One Plan","Person-centred support planning, used in Essex"],[6,"PCP","Person-Centred Planning"],[6,"OPP","One-Page Profile"],[6,"SMART outcomes","Specific, Measurable, Achievable, Relevant and Time-bound outcomes"],[6,"Baseline assessment","Establishing current developmental abilities"],[6,"Developmental milestones","Expected stages of child development"],[6,"Provision mapping","Recording support and interventions being delivered"],[6,"Co-production","Developing plans jointly with families and professionals"],[6,"Reasonable adjustments","Changes to prevent disabled children being substantially disadvantaged"],[6,"Enhanced ratio","Additional staffing to support children"],[6,"Transition planning","Preparing a child for a change of setting or school"],[6,"MDT","Multidisciplinary Team"],[6,"TAC","Team Around the Child"],[6,"TAF","Team Around the Family"],[7,"Assess","Observe the child, identify strengths and difficulties, consult parents and gather professional evidence."],[7,"Plan","Agree interventions, resources, responsibilities and intended outcomes."],[7,"Do","Implement agreed support."],[7,"Review","Assess effectiveness and decide whether to continue, change or increase support."],[8,"Universal","Inclusive, high-quality practice available to all children"],[8,"Targeted","Additional interventions and SEND support"],[8,"Specialist","Individualised, specialist and potentially statutory support"],[9,"Key person support","Consistent relationships and individual understanding"],[9,"SENCO support","Assessment, coordination and monitoring"],[9,"1:1 support","Individual adult assistance where required"],[9,"Small-group interventions","Targeted learning and developmental activities"],[9,"Enhanced staffing ratios","Additional adult availability"],[9,"Differentiated learning","Activities adapted to developmental ability"],[9,"Visual timetables","Predictability and understanding of routines"],[9,"Now and Next boards","Support with transitions between activities"],[9,"Sensory spaces","Accessible environments for regulation"],[9,"Movement breaks","Support with attention and regulation"],[9,"Accessible equipment","Adapted seating, toys and learning materials"],[9,"Communication aids","Alternative ways of expressing needs"],[9,"Personal care plans","Toileting, feeding and hygiene support"],[9,"IHP","Individual Healthcare Plan for medical needs"],[9,"Risk assessments","Safe and inclusive participation"],[9,"Enhanced transition arrangements","Additional visits and preparation for school"],[10,"Mainstream inclusion","Support within an ordinary school"],[10,"ARP","Additionally Resourced Provision"],[10,"SRP","Specialist Resourced Provision"],[10,"Enhanced provision","Additional specialist support within an educational setting"],[10,"SEN unit","Designated specialist provision within a mainstream school"],[10,"Special school","School providing specialist education"],[10,"LSA","Learning Support Assistant"],[10,"TA","Teaching Assistant"],[10,"HLTA","Higher Level Teaching Assistant"],[10,"Specialist teacher","Teacher with expertise in a particular SEND area"],[11,"Early Years Inclusion Team","Advice and support for inclusive nursery provision"],[11,"IP – Inclusion Partner","Specialist advice, planning and staff development"],[11,"EYEP – Early Years Education Partner","Support to improve early years provision"],[11,"EYEIP – Early Years Intervention Partner","Support with emerging developmental needs"],[11,"EP – Educational Psychologist","Assessment of learning and developmental needs and specialist recommendations"],[11,"Engagement Facilitator","Support during challenging periods and transitions"],[11,"Specialist Teaching Service","Expertise in autism, sensory impairment and other needs"],[11,"SEND Statutory Assessment Team","EHC needs assessments and EHCP administration"],[11,"SEND Caseworker","Coordination of individual statutory cases"],[11,"Early Years Resource Panel","Consideration of funding and resource applications"],[11,"Portage Service","Home-based developmental support for eligible preschool children, where available"],[11,"Family Hubs","Family support, parenting programmes and access to other services"],[11,"Early Help / Family Help","Coordinated support for children and families experiencing difficulties"],[11,"Children's Social Care","Assessment and support for eligible children and families"],[11,"Disabled Children's Service","Specialist social care and disability-related family support"],[11,"Short Breaks Service","Activities and respite support"],[11,"SENDIASS","Independent information, advice and support for families"],[11,"SEND Local Offer","Directory of local education, health and social care support"],[12,"HV – Health Visitor","Early developmental reviews, advice and referrals"],[12,"GP","Medical assessment and referral"],[12,"Community Paediatrician","Assessment of developmental and medical conditions"],[12,"Developmental Paediatrician","Specialist assessment of developmental differences"],[12,"SALT / SLT","Speech and Language Therapy"],[12,"OT – Occupational Therapist","Daily living skills, sensory and physical access needs"],[12,"PT – Physiotherapist","Mobility, posture and physical development"],[12,"Clinical Psychologist","Psychological and developmental assessment"],[12,"CAMHS","Child and Adolescent Mental Health Services"],[12,"CDC","Child Development Centre"],[12,"Neurodevelopmental Service","Autism, ADHD and related assessment pathways"],[12,"Audiology","Hearing assessment and support"],[12,"Orthoptist","Assessment of eye movement and visual function"],[12,"Dietitian","Specialist nutritional and feeding support"],[12,"Specialist Feeding Team","Complex feeding and swallowing difficulties"],[12,"Community Children's Nurse","Support for children with medical needs"],[12,"Continuing Care Team","Assessment and coordination of eligible complex healthcare needs"],[13,"ASQ-3","Ages and Stages Questionnaire"],[13,"ASQ:SE-2","Social and emotional developmental questionnaire"],[13,"Integrated two-year review","Bringing together early years and health developmental reviews"],[13,"ADOS-2","Autism Diagnostic Observation Schedule"],[13,"ADI-R","Autism Diagnostic Interview – Revised"],[13,"Conners scales","Behavioural assessment questionnaires, often used for ADHD"],[13,"M-CHAT-R/F","Autism screening questionnaire for toddlers"],[13,"Section 23 notification","Health service notification to local authority of possible SEND in a preschool child"],[13,"ND pathway","Neurodevelopmental assessment pathway"],[13,"ICB","Integrated Care Board"],[13,"DCO / DMO","Designated Clinical Officer / Designated Medical Officer"],[13,"CYP","Children and Young People"],[14,"SENIF","Special Educational Needs Inclusion Funding"],[14,"DAF","Disability Access Fund"],[14,"EYPP","Early Years Pupil Premium"],[14,"FEEE","Funded Early Education Entitlement"],[14,"HNF","High Needs Funding"],[14,"Top-up funding","Additional funding to meet higher-level needs"],[14,"WaCIF","Wraparound Childcare Inclusion Funding – Essex scheme"],[14,"Inclusive Early Years Fund","Funding to strengthen inclusive early years provision"],[14,"Personal Budget","Identified funding to arrange certain agreed EHCP provision"],[14,"Direct Payments","Payments to arrange eligible care or agreed services"],[14,"Notional SEN Budget","Funding within a mainstream school's overall budget"],[15,"DLA","Disability Living Allowance for children"],[15,"Carer's Allowance","Financial support for eligible carers"],[15,"Universal Credit disabled child addition","Additional financial support for eligible families"],[15,"Family Fund grants","Grants for eligible families raising disabled children"],[15,"Blue Badge","Parking concessions for eligible disabled people"],[15,"Short breaks funding","Support with eligible respite and activities"],[15,"Disabled Facilities Grant","Eligible adaptations to the family home"],[16,"Makaton","Communication using signs, symbols and speech"],[16,"BSL","British Sign Language"],[16,"PECS","Picture Exchange Communication System"],[16,"AAC","Augmentative and Alternative Communication"],[16,"Intensive Interaction","Developing early communication and interaction"],[16,"Attention Autism","Supporting engagement and shared attention"],[16,"TEACCH","Structured teaching and visual organisation"],[16,"SCERTS","Social communication, emotional regulation and transactional support"],[16,"Social Stories","Helping children understand situations and expectations"],[16,"Colourful Semantics","Supporting language and sentence construction"],[16,"WellComm","Speech and language screening and interventions"],[16,"ELKLAN","Speech and language training and support"],[16,"NELI","Nuffield Early Language Intervention"],[16,"ELSA","Emotional Literacy Support Assistant interventions"],[16,"Zones of Regulation","Developing awareness and management of emotional states"],[16,"Co-regulation","Adults helping children manage emotions and stress"],[16,"Sensory circuits","Structured movement and sensory activities"],[16,"Sensory integration therapy","Specialist occupational therapy approach"],[16,"Sensory diet","Individualised sensory activities and routines"],[16,"Play therapy","Therapeutic support through play"],[16,"Lego-based therapy","Collaborative play and social communication"],[16,"Positive Behaviour Support (PBS)","Understanding needs underlying behaviour and providing proactive support"],[16,"PACE","Playfulness, Acceptance, Curiosity and Empathy"],[16,"Trauma-informed practice","Understanding and responding to effects of adversity"],[16,"Total Communication","Using multiple forms of communication to support understanding"],[16,"Neurodiversity-affirming practice","Respecting neurological differences and removing barriers"],[17,"EHCP Section A","Views, interests and aspirations"],[17,"EHCP Section B","Special educational needs"],[17,"EHCP Section C","Health needs relating to SEND"],[17,"EHCP Section D","Social care needs relating to SEND"],[17,"EHCP Section E","Intended outcomes"],[17,"EHCP Section F","Special educational provision"],[17,"EHCP Section G","Health provision"],[17,"EHCP Section H1","Statutory social care provision under relevant legislation"],[17,"EHCP Section H2","Other reasonably required social care provision"],[17,"EHCP Section I","Named educational placement or type of placement"],[17,"EHCP Section J","Personal budget arrangements"],[17,"EHCP Section K","Supporting professional advice and evidence"],[18,"National Autistic Society","Autism – https://www.autism.org.uk/"],[18,"ADHD Foundation","ADHD and neurodiversity – https://www.adhdfoundation.org.uk/"],[18,"Contact","Families with disabled children – https://contact.org.uk/"],[18,"IPSEA","SEND legal rights – https://www.ipsea.org.uk/"],[18,"SOS!SEN","SEND advice and advocacy – https://sossen.org.uk/"],[18,"Council for Disabled Children","SEND policy and practice – https://councilfordisabledchildren.org.uk/"],[18,"nasen","Professional development – https://nasen.org.uk/"],[18,"Speech and Language UK","Speech and language difficulties – https://speechandlanguage.org.uk/"],[18,"Afasic","Communication needs – https://www.afasic.org.uk/"],[18,"Mencap","Learning disabilities – https://www.mencap.org.uk/"],[18,"Scope","Disability support – https://www.scope.org.uk/"],[18,"KIDS","Disabled children and families – https://www.kids.org.uk/"],[18,"Family Fund","Financial grants – https://www.familyfund.org.uk/"],[18,"National Portage Association","Early developmental support – https://www.portage.org.uk/"],[18,"ERIC","Bowel, bladder and toileting difficulties – https://eric.org.uk/"],[18,"Sense","Complex disabilities and sensory impairments – https://www.sense.org.uk/"],[18,"RNIB","Visual impairment – https://www.rnib.org.uk/"],[18,"National Deaf Children's Society","Hearing impairment – https://www.ndcs.org.uk/"],[18,"Down's Syndrome Association","Down syndrome – https://www.downs-syndrome.org.uk/"],[18,"National FASD","Foetal alcohol spectrum disorder – https://nationalfasd.org.uk/"],[18,"PDA Society","Demand avoidance profiles – https://www.pdasociety.org.uk/"],[18,"Home-Start","Practical and emotional family support – https://www.home-start.org.uk/"],[18,"Early Years Alliance","Early years guidance and training – https://www.eyalliance.org.uk/"],[18,"Coram Family and Childcare","Childcare information and family support – https://www.familyandchildcaretrust.org/"],[19,"Children and Families Act 2014","Principal SEND legislation"],[19,"Equality Act 2010","Disability discrimination and reasonable adjustments"],[19,"SEND Regulations 2014","Statutory assessment, planning and review"],[19,"SEND Code of Practice 0–25","Guidance for education, health and local authorities"],[19,"EYFS Statutory Framework","Requirements for early years providers"],[19,"Children Act 1989","Children's welfare and social care"],[19,"Working Together to Safeguard Children","Multi-agency safeguarding guidance"],[19,"UK GDPR / Data Protection Act 2018","Confidentiality and information sharing"],[19,"Ofsted","Regulation and inspection of educational settings"],[19,"CQC","Regulation of relevant health and social care services"],[19,"SEND Tribunal / SENDIST","SEND appeals and certain disability discrimination claims"],[19,"LGSCO","Local Government and Social Care Ombudsman"],[19,"DfE","Department for Education"],[19,"DWP","Department for Work and Pensions"],[20,"DSL","Designated Safeguarding Lead"],[20,"LADO","Local Authority Designated Officer"],[20,"MASH","Multi-Agency Safeguarding Hub"],[20,"EHA","Early Help Assessment"],[20,"CAF","Common Assessment Framework – older terminology"],[20,"CIN","Child in Need"],[20,"Section 17","Children in Need assessment and support"],[20,"Section 47","Child protection enquiries"],[20,"CPP","Child Protection Plan"],[20,"CLA / LAC","Child Looked After / Looked After Child"],[20,"PEP","Personal Education Plan"],[20,"Social Communication Assessment","Assessment of social communication abilities"],[20,"Professional escalation","Raising unresolved concerns through appropriate channels"],[21,"Essex SEND Local Offer","Education, health, social care and family support – https://send.essex.gov.uk/"],[21,"Essex Early Years and Childcare","Professional guidance, funding applications, training and inclusion – https://eycp.essex.gov.uk/"],[21,"Essex SENDIASS","Independent advice on rights and support – https://www.essexsendiass.co.uk/"],[21,"Essex Early Years SEND","Guidance for nursery managers, SENCOs and practitioners; consult the Essex"],[21,"Professional Guidance 2026","Early Years and Childcare website for the current version."],[21,"SEND Code of Practice: 0 to 25","National framework – https://www.gov.uk/government/publications/send-code-of-practice-0-to-25"],[21,"years","https://www.gov.uk/government/publications/send-code-of-practice-0-to-25"]]}</script>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<script>
+{
+/* ---------- helpers ---------- */
+const LS_DATA='tt.data.v3', LS_GH='tt.github.v1';
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
+const today=()=>iso(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)};
+const daysBetween=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
+const fmt=s=>{if(!s)return '—';const d=new Date(s+'T12:00:00');const o={day:'numeric',month:'short'};if(d.getFullYear()!==new Date().getFullYear())o.year='numeric';return d.toLocaleDateString('en-GB',o)};
+const fmtDay=s=>s?new Date(s+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'—';
+const FOLLOW_UP_DAYS=14, CHASE_DAYS=7;
+
+/* ---------- needs, areas, levels ---------- */
+const AREAS={CI:'Communication and interaction',CL:'Cognition and learning',SEMH:'Social, emotional and mental health',SP:'Sensory and physical'};
+const NEEDS=[['CI','speech','Talking and speech sounds'],['CI','understanding','Understanding what is said'],['CI','social','Playing and interacting with others'],
+ ['CL','gdd','Behind in several areas of development'],['CL','learning','Learning, play and remembering'],
+ ['SEMH','emotions','Managing feelings and behaviour'],['SEMH','attention','Attention and activity levels'],['SEMH','anxiety','Anxiety, or not speaking in some places'],
+ ['SP','sensory','Noise, touch and busy places (sensory)'],['SP','movement','Moving, balance and posture'],['SP','finemotor','Hand skills – holding, drawing'],
+ ['SP','selfcare','Toileting, dressing and self-care'],['SP','feeding','Eating, drinking and swallowing'],['SP','hearing','Hearing'],['SP','vision','Seeing'],['SP','medical','Medical needs, medicines or equipment']];
+const NEED=Object.fromEntries(NEEDS.map(n=>[n[1],n]));
+const needName=id=>(NEED[id]?NEED[id][2]:id);
+const LEVELS={initial:['Initial','Support in nursery. Observe, talk with parents, check the 2-year review.'],
+  targeted:['Targeted','Ask one or a few specialists for advice on clear needs.'],
+  statutory:['EHC needs assessment','Needs are complex or across several areas – ask the council to assess.']};
+const EHC_STAGES=['Not requested yet','Requested – waiting for council decision','Agreed – gathering advice','Draft plan – family commenting','Final plan issued','Council said no'];
+const FUNDING=['SENIF','DAF','EYPP','WaCIF','HNF top-up'];
+function suggestLevel(c){const n=c.needs||[];const areas=new Set(n.map(x=>NEED[x]?.[0]));
+  if(!n.length)return['initial','No needs ticked yet'];
+  if(n.includes('gdd')||n.includes('medical')||(areas.size>=2&&n.length>=4))return['statutory',`${n.length} needs across ${areas.size} area${areas.size>1?'s':''}`];
+  return['targeted',`${n.length} need${n.length>1?'s':''} in ${areas.size} area${areas.size>1?'s':''}`]}
+
+/* ---------- status ---------- */
+function statusOf(r){const t=today();
+  if(r.received)return (r.challenged&&!r.revised)?'challenged':'received';
+  if(r.contacted){if(r.followUp&&r.followUp<t)return 'overdue';if(r.followUp&&r.followUp<=addDays(t,3))return 'due';return 'awaiting'}
+  return 'notcontacted'}
+const GROUP_OF={overdue:'todo',due:'todo',notcontacted:'todo',awaiting:'waiting',challenged:'waiting',received:'done'};
+const ORDER={overdue:0,due:1,notcontacted:2,challenged:3,awaiting:4,received:5};
+function statusLine(r){const s=statusOf(r),t=today();return{
+  overdue:`<span class="warn">Overdue by ${daysBetween(r.followUp,t)} days – chase</span>`,
+  due:`Follow up by ${fmtDay(r.followUp)}`,
+  notcontacted:`<span class="muted">Not asked yet</span>`,
+  awaiting:`<span class="muted">Asked ${fmt(r.contacted)} – waiting</span>`,
+  challenged:`Challenged ${fmt(r.challenged)} – waiting for new version`,
+  received:`<span class="ok">✓ Report in, ${fmt(r.revised||r.received)}</span>`}[s]}
+function groups(c){const g={todo:0,waiting:0,done:0,overdue:0,total:c.requests.length};c.requests.forEach(r=>{const s=statusOf(r);g[GROUP_OF[s]]++;if(s==='overdue')g.overdue++});return g}
+
+/* ---------- specialists: [role, service, group, assesses, priority] ---------- */
+const GROUPS=['Local authority','NHS / health','Social care & family','Other'];
+const SPEC_SEED=[
+["Inclusion Partner (IP)","Early Years Inclusion Team","Local authority",[],3],
+["Early Years Education Partner (EYEP)","Early Years and Childcare","Local authority",[],3],
+["Early Years Intervention Partner (EYEIP)","Early Years and Childcare","Local authority",[],3],
+["Educational Psychologist (EP)","Educational Psychology Service","Local authority",['learning','gdd','emotions','attention','social'],1],
+["Specialist Teacher – Autism","Specialist Teaching Service","Local authority",['social','sensory'],2],
+["Teacher of the Deaf (QTOD)","Specialist Teaching Service – Sensory","Local authority",['hearing'],2],
+["Qualified Teacher of Vision Impairment (QTVI)","Specialist Teaching Service – Sensory","Local authority",['vision'],2],
+["Engagement Facilitator","LA Inclusion","Local authority",[],3],
+["SEND Caseworker","SEND Statutory Assessment Team","Local authority",[],3],
+["Portage Home Visitor","Portage Service","Local authority",['gdd','learning'],3],
+["Receiving school SENCO","Named school (transition)","Local authority",[],3],
+["Health Visitor (HV)","0–19 Healthy Family Service","NHS / health",['selfcare','feeding'],3],
+["GP","Local surgery","NHS / health",[],3],
+["Community Paediatrician","Child Development Centre","NHS / health",['gdd','medical','attention'],1],
+["Developmental Paediatrician","Child Development Centre","NHS / health",['gdd'],2],
+["Speech & Language Therapist (SALT)","Children's Speech and Language Therapy","NHS / health",['speech','understanding','social','feeding','anxiety'],1],
+["Occupational Therapist (OT)","Children's Occupational Therapy","NHS / health",['sensory','finemotor','selfcare'],1],
+["Physiotherapist (PT)","Children's Physiotherapy","NHS / health",['movement'],1],
+["Clinical Psychologist","Child Development Centre","NHS / health",['emotions','anxiety'],2],
+["CAMHS Practitioner","CAMHS","NHS / health",['emotions','anxiety'],2],
+["Neurodevelopmental Service","Autism / ADHD assessment pathway","NHS / health",['social','attention'],2],
+["Audiologist","Paediatric Audiology","NHS / health",['hearing'],1],
+["Orthoptist","Eye Clinic","NHS / health",['vision'],1],
+["Dietitian","Paediatric Dietetics","NHS / health",['feeding'],2],
+["Specialist Feeding Team","Feeding and Swallowing","NHS / health",['feeding'],1],
+["Community Children's Nurse","Community Children's Nursing","NHS / health",['medical','selfcare'],2],
+["Continuing Care Team","ICB Continuing Care","NHS / health",['medical'],3],
+["Early Help / Family Help Practitioner","Family Hubs","Social care & family",[],3],
+["Social Worker","Children's Social Care","Social care & family",[],3],
+["Disabled Children's Service","Children's Social Care","Social care & family",[],3],
+["Short Breaks Service","Short Breaks","Social care & family",[],3],
+["Previous setting key person","Previous nursery / childminder","Other",[],3],
+["Parent/carer views","Family","Other",[],3],
+["Nursery's own advice (you / SENCO)","This nursery","Other",[],3]];
+/* Advice the council must seek for an EHC needs assessment (SEND Regulations 2014, reg. 6) */
+const STATUTORY=[['Parent/carer views',['Parent/carer'],null],['Educational advice – from your nursery',["Nursery's own"],null],['Health advice',['Community Paediatrician','Developmental Paediatrician'],null],
+ ['Psychological advice',['Educational Psychologist'],null],['Social care advice',['Social Worker',"Disabled Children's"],null],
+ ['Specialist teacher for hearing',['Teacher of the Deaf'],'hearing'],['Specialist teacher for vision',['Qualified Teacher of Vision'],'vision']];
+
+/* ---------- demo seed (fictional) ---------- */
+const NAMES=["A. Patel","J. Okafor","R. Murphy","S. Khan","L. Evans","M. Nowak","D. Hughes","P. Clarke","T. Ahmed","K. Reid","E. Walsh","N. Singh","C. Doyle","H. Price","F. Ali","G. Shaw","B. Kowalski","I. Moss","O. Grant","V. Lee","W. Taylor","Y. Brown","Z. Hart","Q. Ellis","U. Mills","X. Rowe","A. Bell","J. Fox","R. Cole","S. Ward","L. Kerr","M. Lowe","D. Rees","P. Shah"];
+function seed(){
+  let a=11;const rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const ri=(x,y)=>x+Math.floor(rnd()*(y-x+1)), t=today();
+  const specialists=SPEC_SEED.map((s,i)=>({id:'s'+(i+1),role:s[0],service:s[1],group:s[2],assesses:s[3],priority:s[4]}));
+  const idx=n=>{const i=SPEC_SEED.findIndex(s=>s[0].startsWith(n));if(i<0)throw new Error('No specialist '+n);return i};
+  const expand=o=>{const out=[];Object.entries(o).forEach(([k,n])=>{for(let i=0;i<n;i++)out.push(k)});for(let i=out.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out};
+  const mk=(si,kind)=>{const sp=specialists[si];const r={id:uid(),specialistId:sp.id,contact:NAMES[si]+' · '+sp.service,email:'',contacted:'',followUp:'',received:'',challenged:'',revised:'',notes:'',log:[]};
+    if(kind==='notcontacted')return r;let c;
+    if(kind==='awaiting')c=addDays(t,-ri(1,9));else if(kind==='due')c=addDays(t,-ri(11,13));else if(kind==='overdue')c=addDays(t,-ri(18,45));else if(kind==='received')c=addDays(t,-ri(35,80));else c=addDays(t,-ri(45,70));
+    r.contacted=c;r.followUp=addDays(c,FOLLOW_UP_DAYS);r.log.push({d:c,t:'Asked for report'});
+    if(kind==='overdue'&&daysBetween(c,t)>=25){const ch=addDays(c,FOLLOW_UP_DAYS);r.log.push({d:ch,t:'Chased'});r.followUp=addDays(ch,CHASE_DAYS)}
+    if(kind==='received'){r.received=addDays(c,ri(8,25));r.log.push({d:r.received,t:'Report arrived'})}
+    if(kind==='challenged'){r.received=addDays(c,ri(10,18));r.challenged=addDays(r.received,ri(2,6));r.followUp=addDays(r.challenged,FOLLOW_UP_DAYS);
+      r.log.push({d:r.received,t:'Report arrived'},{d:r.challenged,t:'Challenged'});r.notes='Challenged: no recommendations for a school setting – asked for specific support and hours.'}
+    return r};
+  const TN=["Settles best with a visual timetable; finds moving between activities hard, especially tidy-up time.","Joins in well in small groups of 2–3. Needs adult help to take turns at the water tray.","Uses around 20 single words and some signing. Responds well to Now/Next boards."];
+  const MN=["Watched free-flow play: stayed with a favourite activity for about 3 minutes. Talked next steps through with key person.","Need to find out which school parents are naming so the SENCO can come to the transition meeting.","Rang the council about timescales – they confirmed the 20 weeks started on the request date."];
+  const PN=["Parents say sleep is better. They'd like to know what help looks like in Reception and whether there's a quieter space at lunchtime.","Mum asked whether a phased start is possible in September. Dad can come to meetings on Thursdays."];
+  const AN=["Development journal reviewed – communication and personal, social and emotional development well below what's expected for age.","WellComm screening: red in sections 4–5. Re-screen in 6 weeks.","Sensory checklist done with key person; seeks deep pressure, avoids loud spaces."];
+  const notes=()=>{const n=[];const add=(type,arr,k)=>{for(let i=0;i<k;i++)n.push({id:uid(),type,date:addDays(t,-ri(2,60)),text:arr[(i+ri(0,2))%arr.length]})};
+    add('teacher',TN,ri(1,2));add('mine',MN,ri(1,2));add('parent',PN,1);add('assessment',AN,ri(1,2));return n};
+  const child=(n,room,x,roles,mix)=>{const kinds=expand(mix);return{id:'c'+n,label:'Child'+n,room,keyWorker:'Key person '+'ABCDEF'[n-1],startSchool:'2027-09-01',
+    diagnosis:x.diagnosis||'',level:x.level,needs:x.needs,ehcStage:x.ehcStage||EHC_STAGES[0],ehcnaDate:x.ehcna==null?'':addDays(t,-x.ehcna),funding:x.funding||[],
+    requests:roles.map((r,i)=>mk(typeof r==='number'?r:idx(r),kinds[i]||'notcontacted')),notes:notes()}};
+  const skip=[idx('Developmental'),idx('Short Breaks')];const all32=SPEC_SEED.map((_,i)=>i).filter(i=>!skip.includes(i));
+  return{version:3,updated:new Date().toISOString(),specialists,children:[
+    child(1,'Rainbows room',{level:'statutory',needs:['gdd','speech','understanding','movement','finemotor','selfcare','feeding','medical'],diagnosis:'Global developmental delay',ehcStage:EHC_STAGES[2],ehcna:63,funding:['SENIF','DAF']},all32,{received:9,challenged:3,overdue:6,due:3,awaiting:6,notcontacted:5}),
+    child(2,'Rainbows room',{level:'targeted',needs:['speech','understanding'],funding:['SENIF']},['Speech','Health Visitor','Parent'],{received:1,overdue:1,awaiting:1}),
+    child(3,'Sunflowers room',{level:'statutory',needs:['social','speech','sensory','emotions','attention'],diagnosis:'On the autism assessment pathway',ehcStage:EHC_STAGES[1],ehcna:24,funding:['SENIF','EYPP']},['Parent','Nursery','Speech','Occupational','Educational','Community Paed','Neurodevelopmental','Social Worker','Inclusion Partner','Health Visitor'],{received:2,overdue:3,due:1,awaiting:2,notcontacted:2}),
+    child(4,'Sunflowers room',{level:'statutory',needs:['movement','finemotor','selfcare','medical','learning'],diagnosis:'Cerebral palsy',ehcStage:EHC_STAGES[3],ehcna:118,funding:['SENIF','DAF']},['Parent','Nursery','Physio','Occupational','Community Paed',"Community Children's",'Educational','Social Worker','SEND Caseworker'],{received:7,challenged:1,awaiting:1}),
+    child(5,'Acorns room',{level:'targeted',needs:['hearing','speech'],diagnosis:'Hearing loss',funding:['DAF']},['Audiologist','Teacher of the Deaf','Speech','Parent'],{notcontacted:2,awaiting:1,received:1}),
+    child(6,'Acorns room',{level:'initial',needs:['speech']},['Health Visitor','Parent'],{notcontacted:1,awaiting:1})]}}
+const NOTE_TYPES={teacher:'Teacher',mine:'Me',parent:'Parent',assessment:'Assessment'};
+const DATE_FIELDS={contacted:'Asked for report',followUp:'Follow up by',received:'Report arrived',challenged:'Challenged',revised:'New version arrived'};
+
+/* ---------- storage: this device + optional GitHub data.json ---------- */
+let DB=null;
+function detectRepo(){const h=location.hostname;if(!h.endsWith('.github.io'))return null;const owner=h.split('.')[0];const seg=location.pathname.split('/').filter(Boolean)[0];
+  return{owner,repo:(seg&&!seg.includes('.'))?seg:owner+'.github.io',branch:'main',path:'data.json',token:''}}
+function ghCfg(){let c=null;try{c=JSON.parse(lsGet(LS_GH)||'null')}catch(e){}return c||detectRepo()}
+const ghOn=()=>{const c=ghCfg();return !!(c&&c.owner&&c.repo)};
+const ghCanWrite=()=>ghOn()&&!!ghCfg().token;
+const b64e=s=>{const b=new TextEncoder().encode(s);let bin='';for(let i=0;i<b.length;i+=8192)bin+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(bin)};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const GH={sha:null,
+  url(c){return `https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/${c.path.split('/').map(encodeURIComponent).join('/')}`},
+  hdr(c){const h={Accept:'application/vnd.github+json'};if(c.token)h.Authorization='Bearer '+c.token;return h},
+  async load(){const c=ghCfg();const r=await fetch(this.url(c)+'?ref='+encodeURIComponent(c.branch||'main'),{headers:this.hdr(c),cache:'no-store'});
+    if(r.status===404){this.sha=null;return null}if(!r.ok)throw new Error('GitHub '+r.status);const j=await r.json();this.sha=j.sha;return JSON.parse(b64d(j.content))},
+  async save(data,retry=true){const c=ghCfg();if(!this.sha){try{await this.load()}catch(e){}}
+    const body={message:'Update tracker data '+new Date().toLocaleString('en-GB'),content:b64e(JSON.stringify(data,null,1)),branch:c.branch||'main'};if(this.sha)body.sha=this.sha;
+    const r=await fetch(this.url(c),{method:'PUT',headers:{...this.hdr(c),'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if((r.status===409||r.status===422)&&retry){this.sha=null;return this.save(data,false)}
+    if(!r.ok){let m='';try{m=(await r.json()).message}catch(e){}throw new Error('GitHub '+r.status+(m?' – '+m:''))}
+    this.sha=(await r.json()).content.sha}};
+let saveTimer=null,saving=false,pending=false;
+function setSync(s,m=''){const el=document.getElementById('sync');const t=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  el.textContent={local:'Demo with made-up children · saved on this device',readonly:'Showing the saved copy · your changes stay on this device',loading:'Loading…',pending:'Saving…',saving:'Saving…',saved:'Saved · '+t,error:'Could not save online ('+m+') – changes kept on this device'}[s]}
+function save(){DB.updated=new Date().toISOString();lsSet(LS_DATA,JSON.stringify(DB));
+  if(ghCanWrite()){setSync('pending');clearTimeout(saveTimer);saveTimer=setTimeout(pushGH,1200)}else setSync(ghOn()?'readonly':'local')}
+async function pushGH(){if(saving){pending=true;return}saving=true;setSync('saving');
+  try{await GH.save(DB);setSync('saved')}catch(e){setSync('error',e.message)}saving=false;if(pending){pending=false;pushGH()}}
+function norm(d){(d.specialists||[]).forEach(s=>{s.group=s.group||'Other';s.assesses=s.assesses||[];s.priority=s.priority||3});
+  (d.children||[]).forEach(c=>{c.needs=c.needs||[];c.level=c.level||'initial';c.funding=c.funding||[];c.ehcStage=c.ehcStage||EHC_STAGES[0];c.ehcnaDate=c.ehcnaDate||'';c.diagnosis=c.diagnosis||'';c.requests=c.requests||[];c.notes=c.notes||[]});return d}
+function localOrSeed(){try{const d=JSON.parse(lsGet(LS_DATA)||'null');if(d&&Array.isArray(d.children))return norm(d)}catch(e){}return seed()}
+async function boot(){
+  if(ghOn()){setSync('loading');try{const d=await GH.load();if(d&&Array.isArray(d.children)){DB=norm(d);lsSet(LS_DATA,JSON.stringify(DB));setSync(ghCanWrite()?'saved':'readonly')}
+      else{DB=localOrSeed();if(ghCanWrite())save();else setSync('readonly')}}
+    catch(e){DB=localOrSeed();setSync('error',e.message)}}
+  else{DB=localOrSeed();lsSet(LS_DATA,JSON.stringify(DB));setSync('local')}
+  render()}
+
+/* ---------- state + lookups ---------- */
+const ui={route:'home',childId:null,tab:'reports',group:'todo',q:'',noteFilter:'all',drawer:null,armed:null,gq:'',gsec:''};
+const child=id=>DB.children.find(c=>c.id===id);
+const spec=id=>DB.specialists.find(s=>s.id===id);
+const specByName=n=>DB.specialists.find(s=>s.role.startsWith(n));
+const findReq=(cid,rid)=>{const c=child(cid);return c&&c.requests.find(r=>r.id===rid)};
+let toastT;function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),1900)}
+
+/* ---------- EHC clock ---------- */
+function ehcLine(c){if(c.level!=='statutory')return '';const st=c.ehcStage;
+  if(!c.ehcnaDate||st===EHC_STAGES[0])return 'EHC needs assessment – not requested yet';
+  if(st===EHC_STAGES[4])return 'EHC plan issued';if(st===EHC_STAGES[5])return 'Council said no to assessment';
+  const wk=Math.min(Math.floor(daysBetween(c.ehcnaDate,today())/7)+1,99);return `EHC needs assessment – week ${wk} of 20`}
+function ehcDetail(c){if(c.level!=='statutory'||!c.ehcnaDate||[EHC_STAGES[0],EHC_STAGES[4],EHC_STAGES[5]].includes(c.ehcStage))return '';
+  const t=today(),d6=addDays(c.ehcnaDate,42),d16=addDays(c.ehcnaDate,112),d20=addDays(c.ehcnaDate,140);
+  const late=d=>d<t?' <span class="warn">(late)</span>':'';const lines=[];
+  if(c.ehcStage===EHC_STAGES[1])lines.push(`Council should say whether it will assess by <b>${fmt(d6)}</b>${late(d6)}.`);
+  if(c.ehcStage===EHC_STAGES[2])lines.push(`Council should decide whether to write a plan by <b>${fmt(d16)}</b>${late(d16)}.`);
+  lines.push(`Final plan due by <b>${fmt(d20)}</b>${late(d20)}.`);
+  return `<div class="box small"><b>${esc(ehcLine(c))}</b> (asked ${fmt(c.ehcnaDate)}). ${lines.join(' ')}</div>`}
+
+/* ---------- suggestions ---------- */
+function suggestions(c){const need=c.needs||[];const out=[];const add=(s,why)=>{if(s&&!out.some(o=>o.s.id===s.id))out.push({s,why})};
+  if(c.level==='initial'){add(specByName('Health Visitor'),'2-year check and early advice');add(specByName('Parent/carer'),'what they see at home');return out}
+  let left=new Set(need);const pool=DB.specialists.filter(s=>(s.assesses||[]).length);
+  while(left.size){let best=null,bn=0;pool.forEach(s=>{const n=s.assesses.filter(x=>left.has(x)).length;if(n>bn||(n===bn&&n>0&&best&&s.priority<best.priority)){best=s;bn=n}});
+    if(!best||!bn)break;const cov=best.assesses.filter(x=>left.has(x));cov.forEach(x=>left.delete(x));add(best,'for: '+cov.map(x=>needName(x).toLowerCase()).join(', '))}
+  if(c.level==='statutory')STATUTORY.forEach(([label,names,cond])=>{if(cond&&!need.includes(cond))return;const s=names.map(specByName).find(Boolean);add(s,'the council must have this for the assessment')});
+  else add(specByName('Parent/carer'),'what they see at home');
+  return out}
+
+/* ---------- views ---------- */
+function nextAction(c){const rs=c.requests.map(r=>({r,s:statusOf(r),sp:spec(r.specialistId)}));const t=today();
+  const od=rs.filter(x=>x.s==='overdue').sort((a,b)=>a.r.followUp<b.r.followUp?-1:1);
+  if(od.length)return `<span class="warn">Chase ${esc(od[0].sp?.role)}</span>${od.length>1?` <span class="muted">and ${od.length-1} more</span>`:''}`;
+  const du=rs.filter(x=>x.s==='due').sort((a,b)=>a.r.followUp<b.r.followUp?-1:1)[0];if(du)return `Follow up ${esc(du.sp?.role)} by ${fmtDay(du.r.followUp)}`;
+  const nc=rs.filter(x=>x.s==='notcontacted').length;if(nc)return `Ask ${nc} ${nc>1?'people':'person'} for reports`;
+  if(!rs.length)return '<span class="muted">Nobody asked yet – see Needs</span>';
+  if(rs.every(x=>x.s==='received'))return '<span class="ok">✓ All reports in</span>';
+  return '<span class="muted">Waiting – nothing to do yet</span>'}
+function viewHome(){let overdue=0;DB.children.forEach(c=>overdue+=groups(c).overdue);
+  return `<h1>Children</h1><p class="muted">${overdue?`<span class="warn">${overdue} report${overdue>1?'s':''} to chase</span> across ${DB.children.length} children.`:`${DB.children.length} children. Nothing overdue.`}</p>
+  <div class="grid">${DB.children.map(c=>{const g=groups(c);const lvl=c.level==='statutory'?ehcLine(c):LEVELS[c.level][0]+' support';
+    return `<a class="card" href="#child-${esc(c.id)}"><div class="name">${esc(c.label)}</div><div class="muted small">${esc(c.room)}</div>
+    <div class="small" style="margin-top:6px">${esc(lvl)}</div>
+    ${g.total?`<div class="prog"><i style="width:${g.done/g.total*100}%"></i></div><div class="small">${g.done} of ${g.total} reports in</div>`:''}
+    <div class="next">${nextAction(c)}</div></a>`}).join('')}
+    <button class="card" data-act="addChild" style="font:inherit;font-size:17px;color:var(--brand);cursor:pointer;border-style:dashed;min-height:140px">+ Add a child</button></div>`}
+function reqActs(c,r){const s=statusOf(r);const A=(act,l,cls='')=>`<button class="btn sm ${cls}" data-act="${act}" data-c="${esc(c.id)}" data-r="${esc(r.id)}">${l}</button>`;
+  if(s==='notcontacted')return A('qAsk',"I've asked",'primary');
+  if(s==='received')return A('qChallenge','Challenge','link');
+  if(s==='challenged')return A('qChase',"I've chased")+A('qRevised','New version arrived','primary');
+  return A('qChase',"I've chased")+A('qReceived','Report arrived','primary')}
+function viewReports(c){const g=groups(c);
+  const segs=[['todo','To do',g.todo],['waiting','Waiting',g.waiting],['done','Done',g.done],['all','All',g.total]]
+    .map(([k,l,n])=>`<button class="${ui.group===k?'on':''}" data-act="group" data-g="${k}">${l} (${n})</button>`).join('');
+  let rs=c.requests.filter(r=>ui.group==='all'||GROUP_OF[statusOf(r)]===ui.group);
+  rs.sort((a,b)=>ORDER[statusOf(a)]-ORDER[statusOf(b)]||(a.followUp||'9').localeCompare(b.followUp||'9'));
+  return `<div class="seg">${segs}</div>
+  <div class="row" style="margin-bottom:6px">${c.requests.length>8?`<input id="reqSearch" type="search" placeholder="Find a specialist" value="${esc(ui.q)}" style="max-width:280px" aria-label="Find a specialist">`:''}<span class="spacer"></span><button class="btn" data-act="openAdd">+ Add someone</button></div>
+  <div id="reqList">${rs.map(r=>{const sp=spec(r.specialistId)||{role:'Unknown',service:''};
+    return `<div class="req" tabindex="0" data-act="openReq" data-c="${esc(c.id)}" data-r="${esc(r.id)}" data-hay="${esc((sp.role+' '+sp.service+' '+r.contact).toLowerCase())}">
+    <div class="who"><b>${esc(sp.role)}</b><span>${esc(r.contact||sp.service)}</span></div><div class="st">${statusLine(r)}</div><div class="acts">${reqActs(c,r)}</div></div>`}).join('')
+    ||`<div class="empty">${ui.group==='todo'?'Nothing to do here right now.':'Nothing here.'}</div>`}</div>`}
+function viewNeeds(c){const sug=suggestLevel(c);const sg=suggestions(c);const onList=new Set(c.requests.map(r=>r.specialistId));const toAdd=sg.filter(x=>!onList.has(x.s.id));
+  const areas=Object.entries(AREAS).map(([k,name])=>`<div class="area"><h3>${esc(name)}</h3><div class="checks">${NEEDS.filter(n=>n[0]===k).map(n=>`<label><input type="checkbox" data-need="${n[1]}" ${c.needs.includes(n[1])?'checked':''}><span>${esc(n[2])}</span></label>`).join('')}</div></div>`).join('');
+  const levels=Object.entries(LEVELS).map(([k,[t,d]])=>`<label class="level ${c.level===k?'on':''}"><input type="radio" name="level" data-level="${k}" ${c.level===k?'checked':''}><b>${t}${sug[0]===k?'<span class="tagS">Suggested</span>':''}</b><span>${d}</span></label>`).join('');
+  const stat=c.level==='statutory'?`<div class="section">${ehcDetail(c)}</div>`:'';const reqOf=s=>c.requests.find(r=>r.specialistId===s.id);
+  return `<h2>What does ${esc(c.label)} find hard?</h2><p class="muted small">Tick anything you or the family have noticed. You don't need a diagnosis.</p>${areas}
+  <div class="section"><h2>Level of support</h2><p class="muted small">Suggested from what's ticked (${esc(sug[1])}) – you decide.</p><div class="levels">${levels}</div></div>
+  <div class="section"><h2>Who to ask</h2>${sg.length?`<div class="box">${sg.map(x=>`<div class="sugg"><div class="who"><b>${esc(x.s.role)}</b><span>${esc(x.why)}</span></div><div class="small">${reqOf(x.s)?statusLine(reqOf(x.s)):'<span class="muted">Not on reports list</span>'}</div></div>`).join('')}</div>
+   ${toAdd.length?`<div class="row" style="margin-top:12px"><button class="btn primary" data-act="addSuggested">Add ${toAdd.length} to reports list</button></div>`:''}`:'<p class="muted">Tick some needs above to see suggestions.</p>'}</div>${stat}`}
+function viewNotes(c){const f=ui.noteFilter;const ns=c.notes.filter(n=>f==='all'||n.type===f).sort((a,b)=>b.date.localeCompare(a.date));
+  return `<div style="display:grid;gap:8px;margin-bottom:18px"><textarea id="noteText" placeholder="Write a note…" aria-label="New note"></textarea>
+   <div class="row"><select id="noteType" style="max-width:200px" aria-label="Note from">${Object.entries(NOTE_TYPES).map(([k,l])=>`<option value="${k}" ${f===k?'selected':''}>From: ${l}</option>`).join('')}</select><input type="date" id="noteDate" value="${today()}" style="max-width:180px" aria-label="Date"><span class="spacer"></span><button class="btn primary" data-act="addNote">Add note</button></div></div>
+  <div class="seg">${[['all','All'],...Object.entries(NOTE_TYPES)].map(([k,l])=>`<button class="${f===k?'on':''}" data-act="noteFilter" data-f="${k}">${l}</button>`).join('')}</div>
+  ${ns.map(n=>`<div class="note"><div class="meta"><b>${fmt(n.date)}</b><span>${esc(NOTE_TYPES[n.type]||n.type)}</span><span class="spacer"></span>${armBtn('delNote:'+n.id,'Delete','sm link danger')}</div><p>${esc(n.text)}</p></div>`).join('')||'<div class="empty">No notes yet.</div>'}`}
+function armBtn(key,label,cls=''){const on=ui.armed===key;return `<button class="btn ${cls} ${on?'arm':''}" data-act="arm" data-key="${esc(key)}">${on?'Tap again to confirm':label}</button>`}
+function viewChild(id){const c=child(id);if(!c)return '<div class="empty">Child not found. <a href="#">Back to children</a></div>';const g=groups(c);
+  const tabs=[['needs','Needs'],['reports',`Reports (${g.total})`],['notes',`Notes (${c.notes.length})`]].map(([t,l])=>`<button class="tab ${ui.tab===t?'on':''}" data-act="tab" data-t="${t}">${l}</button>`).join('');
+  const lvl=c.level==='statutory'?ehcLine(c):LEVELS[c.level][0]+' support';
+  return `<a href="#" class="small">← All children</a>
+   <div class="row" style="margin-top:8px;align-items:flex-start"><div><h1>${esc(c.label)}</h1>
+   <div class="muted">${[c.room,c.keyWorker,c.startSchool?'starts school '+fmt(c.startSchool):''].filter(Boolean).map(esc).join(' · ')}</div>
+   <div style="margin-top:6px">${esc(c.level==='statutory'&&ehcDetail(c)?'EHC needs assessment':lvl)}${c.diagnosis?` · <span class="muted">${esc(c.diagnosis)}</span>`:''}</div></div>
+   <span class="spacer"></span><button class="btn" data-act="openChild">Edit details</button></div>
+   ${ui.tab!=='needs'?ehcDetail(c):''}
+   <div class="tabs" role="tablist">${tabs}</div>
+   <div class="panel">${ui.tab==='needs'?viewNeeds(c):ui.tab==='notes'?viewNotes(c):viewReports(c)}</div>`}
+function viewSpecialists(){const used=id=>DB.children.reduce((n,c)=>n+c.requests.filter(r=>r.specialistId===id).length,0);
+  return `<h1>Specialists</h1><p class="muted">The people you can ask for reports, and what each one looks at. Changes here show on every child.</p>
+  <div class="card"><div class="row" style="margin-bottom:12px"><input id="newRole" placeholder="Role, e.g. Sleep Practitioner" style="max-width:300px"><input id="newService" placeholder="Service / team" style="max-width:260px"><select id="newGroup" style="max-width:220px" aria-label="Group">${GROUPS.map(g=>`<option>${g}</option>`).join('')}</select><button class="btn primary" data-act="addSpec">Add</button></div>
+  ${GROUPS.map(gr=>`<h3>${esc(gr)}</h3><table class="t stack"><thead><tr><th>Role</th><th>Service / team</th><th>Looks at</th><th></th></tr></thead><tbody>
+  ${DB.specialists.filter(s=>(s.group||'Other')===gr).map(s=>{const u=used(s.id);return `<tr><td><input data-sbind="role" data-id="${esc(s.id)}" value="${esc(s.role)}" aria-label="Role"></td><td><input data-sbind="service" data-id="${esc(s.id)}" value="${esc(s.service)}" aria-label="Service"></td><td class="small">${(s.assesses||[]).map(needName).map(esc).join(', ')||'<span class="muted">General advice</span>'}</td><td>${u?`<span class="muted small">${u} child${u>1?'ren':''}</span>`:armBtn('delSpec:'+s.id,'Delete','sm link danger')}</td></tr>`}).join('')}</tbody></table>`).join('')}</div>`}
+let GL=null;function gl(){if(!GL){try{GL=JSON.parse(document.getElementById('glossary').textContent)}catch(e){GL={s:[],t:[]}}}return GL}
+const linkify=s=>esc(s).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\//,'').replace(/\/$/,'')}</a>`);
+function viewGlossary(){const g=gl();
+  return `<h1>Glossary</h1><p class="muted">${g.t.length} terms from the Early Years SEND reference guide (England, with Essex examples). Check local criteria before relying on them.</p>
+  <div class="tools"><input id="glSearch" type="search" placeholder="Search, e.g. SENIF, PECS, EHCNA" value="${esc(ui.gq)}" aria-label="Search glossary">
+  <select data-model="glsec" aria-label="Section"><option value="">All sections</option>${g.s.map((s,i)=>`<option value="${i}" ${String(ui.gsec)===String(i)?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
+  <div id="glList">${g.s.map((s,i)=>`<section class="gsec" data-sec="${i}"><h2>${esc(s)}</h2>${g.t.filter(r=>r[0]===i).map(r=>`<div class="gterm" data-hay="${esc((r[1]+' '+r[2]).toLowerCase())}"><b>${esc(r[1])}</b><span>${linkify(r[2])}</span></div>`).join('')}</section>`).join('')}</div>
+  <div id="glEmpty" class="empty" hidden>No matches.</div>`}
+function filterGlossary(){const q=ui.gq.trim().toLowerCase();let any=0;document.querySelectorAll('.gsec').forEach(sec=>{const ok1=ui.gsec===''||sec.dataset.sec===String(ui.gsec);let n=0;
+  sec.querySelectorAll('.gterm').forEach(t=>{const ok=ok1&&(!q||t.dataset.hay.includes(q));t.style.display=ok?'':'none';if(ok)n++});sec.style.display=n?'':'none';any+=n});
+  const e=document.getElementById('glEmpty');if(e)e.hidden=!!any}
+function viewSettings(){const c=ghCfg()||{owner:'',repo:'',branch:'main',path:'data.json',token:''};
+  return `<h1>Settings</h1>
+  <div class="card" style="margin-top:14px"><h2>Save to GitHub (data.json)</h2>
+   <p class="small muted">The app reads and writes one <code>data.json</code> file in your repo. To save, paste a fine-grained token limited to this repo with “Contents: read and write”. The token stays in this browser only.</p>
+   <div class="two"><label class="f">Owner (GitHub user)<input id="ghOwner" value="${esc(c.owner)}"></label><label class="f">Repository<input id="ghRepo" value="${esc(c.repo)}"></label>
+   <label class="f">Branch<input id="ghBranch" value="${esc(c.branch||'main')}"></label><label class="f">File<input id="ghPath" value="${esc(c.path||'data.json')}"></label></div>
+   <label class="f">Token (needed to save)<input id="ghToken" type="password" autocomplete="off" value="${esc(c.token||'')}" placeholder="github_pat_…"></label>
+   <div class="row"><button class="btn primary" data-act="ghSave">Save and load</button><button class="btn" data-act="ghPush">Send this device's data</button><button class="btn link" data-act="ghOff">Stop using GitHub</button></div></div>
+  <div class="card" style="margin-top:14px"><h2>Data</h2><p class="small muted">Last change: ${esc(new Date(DB.updated).toLocaleString('en-GB'))}</p>
+   <div class="row"><button class="btn" data-act="export">Download backup</button><button class="btn" data-act="copyJson">Copy backup</button><button class="btn" data-act="import">Restore backup…</button><span class="spacer"></span>${armBtn('reset','Reset demo data','danger')}</div></div>`}
+
+/* ---------- drawers ---------- */
+function drawerReq(d){const c=child(d.c),r=findReq(d.c,d.r);if(!r)return '';const sp=spec(r.specialistId)||{role:'Unknown',service:''};
+  return `<div class="row"><h2 style="margin:0">${esc(sp.role)}</h2><span class="spacer"></span><button class="btn link" data-act="close">Close</button></div>
+  <p class="muted small">${esc(c.label)} · ${esc(sp.service)}</p>
+  <p>${statusLine(r)}</p><div class="row" style="margin-bottom:18px">${reqActs(c,r)}</div>
+  <label class="f">Contact name<input data-bind="contact" value="${esc(r.contact)}"></label>
+  <label class="f">Email or phone<input data-bind="email" value="${esc(r.email)}"></label>
+  <div class="two">${Object.entries(DATE_FIELDS).map(([f,l])=>`<label class="f">${l}<input type="date" data-bind="${f}" value="${esc(r[f])}"></label>`).join('')}</div>
+  <label class="f">Notes<textarea data-bind="notes">${esc(r.notes)}</textarea></label>
+  <h3>What's happened</h3><div class="log">${r.log.slice().reverse().map(e=>`<div><em>${fmt(e.d)}</em>${esc(e.t)}</div>`).join('')||'<div class="muted">Nothing yet</div>'}</div>
+  <div style="margin-top:24px">${armBtn('delReq','Remove from '+c.label,'danger')}</div>`}
+function drawerChild(d){const c=child(d.c);if(!c)return '';const F=(f,l,type='text')=>`<label class="f">${l}<input type="${type}" data-cbind="${f}" value="${esc(c[f])}"></label>`;
+  return `<div class="row"><h2 style="margin:0">Edit ${esc(c.label)}</h2><span class="spacer"></span><button class="btn link" data-act="close">Done</button></div><div style="height:12px"></div>
+  ${F('label','Name on card')}${F('room','Room')}${F('keyWorker','Key person')}${F('startSchool','Starts school','date')}${F('diagnosis','Diagnosis (if any)')}
+  ${c.level==='statutory'?`<label class="f">EHC needs assessment<select data-cbind="ehcStage">${EHC_STAGES.map(s=>`<option ${s===c.ehcStage?'selected':''}>${esc(s)}</option>`).join('')}</select></label>${F('ehcnaDate','Date the assessment was requested','date')}`:''}
+  <div style="font-size:14px;color:var(--muted);margin-bottom:14px">Funding applied for or in place<div class="checks">${FUNDING.map(f=>`<label><input type="checkbox" data-fund="${f}" ${c.funding.includes(f)?'checked':''}><span style="color:var(--ink)">${f}</span></label>`).join('')}</div></div>
+  <div style="margin-top:20px">${armBtn('delChild','Delete this child','danger')}</div>`}
+function drawerAdd(d){const c=child(d.c);const have=new Set(c.requests.map(r=>r.specialistId));const avail=DB.specialists.filter(s=>!have.has(s.id));
+  return `<div class="row"><h2 style="margin:0">Add someone</h2><span class="spacer"></span><button class="btn link" data-act="close">Cancel</button></div>
+  <p class="small muted">Tick who needs to send a report for ${esc(c.label)}. Tip: the Needs tab suggests who to ask.</p>
+  ${avail.length?GROUPS.map(g=>{const xs=avail.filter(s=>(s.group||'Other')===g);return xs.length?`<h3>${esc(g)}</h3><div class="checks">${xs.map(s=>`<label><input type="checkbox" name="addSpec" value="${esc(s.id)}"><span>${esc(s.role)}</span></label>`).join('')}</div>`:''}).join(''):'<div class="empty">Everyone is already on the list.</div>'}
+  <div class="row" style="margin-top:16px"><button class="btn primary" data-act="addSelected">Add selected</button></div>`}
+
+/* ---------- render ---------- */
+function parseRoute(){const h=location.hash.replace(/^#/,'');if(h.startsWith('child-'))return['child',h.slice(6)];if(['specialists','settings','glossary'].includes(h))return[h,null];return['home',null]}
+function render(){if(!DB)return;const[route,id]=parseRoute();
+  if(route!==ui.route||id!==ui.childId){ui.route=route;ui.childId=id;ui.tab='reports';ui.group='todo';ui.q='';ui.noteFilter='all';ui.drawer=null;ui.armed=null;window.scrollTo(0,0)}
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===(route==='child'?'home':route)));
+  document.getElementById('app').innerHTML=route==='child'?viewChild(id):route==='specialists'?viewSpecialists():route==='settings'?viewSettings():route==='glossary'?viewGlossary():viewHome();
+  const d=ui.drawer;document.getElementById('drawer').innerHTML=d?`<div class="scrim" data-act="close"></div><div class="drawer" role="dialog" aria-modal="true">${d.type==='req'?drawerReq(d):d.type==='child'?drawerChild(d):drawerAdd(d)}</div>`:'';
+  filterRows();if(route==='glossary')filterGlossary()}
+function filterRows(){const q=ui.q.trim().toLowerCase();document.querySelectorAll('#reqList .req').forEach(el=>{el.style.display=!q||el.dataset.hay.includes(q)?'':'none'})}
+
+/* ---------- actions ---------- */
+const newReq=sid=>({id:uid(),specialistId:sid,contact:'',email:'',contacted:'',followUp:'',received:'',challenged:'',revised:'',notes:'',log:[]});
+const logR=(r,t)=>r.log.push({d:today(),t});
+const quick={
+  qAsk:r=>{r.contacted=today();r.followUp=addDays(today(),FOLLOW_UP_DAYS);logR(r,'Asked for report');return 'Done – follow up by '+fmtDay(r.followUp)},
+  qChase:r=>{r.followUp=addDays(today(),CHASE_DAYS);logR(r,'Chased');return 'Chased – next follow-up '+fmtDay(r.followUp)},
+  qReceived:r=>{r.received=today();logR(r,'Report arrived');return 'Report marked as in'},
+  qChallenge:r=>{r.challenged=today();r.revised='';r.followUp=addDays(today(),FOLLOW_UP_DAYS);logR(r,'Challenged');return 'Challenged – follow up by '+fmtDay(r.followUp)},
+  qRevised:r=>{r.revised=today();logR(r,'New version arrived');return 'New version marked as in'}};
+function act(a,ds){
+  if(quick[a]){const r=findReq(ds.c,ds.r);if(r){toast(quick[a](r));save();render()}return}
+  switch(a){
+  case 'openReq':ui.drawer={type:'req',c:ds.c,r:ds.r};ui.armed=null;break;
+  case 'openChild':ui.drawer={type:'child',c:ui.childId};ui.armed=null;break;
+  case 'openAdd':ui.drawer={type:'add',c:ui.childId};break;
+  case 'close':ui.drawer=null;ui.armed=null;break;
+  case 'tab':ui.tab=ds.t;break;
+  case 'group':ui.group=ds.g;break;
+  case 'noteFilter':ui.noteFilter=ds.f;break;
+  case 'arm':{if(ui.armed!==ds.key){ui.armed=ds.key;render();setTimeout(()=>{if(ui.armed===ds.key){ui.armed=null;render()}},4000);return}ui.armed=null;doConfirmed(ds.key);return}
+  case 'addChild':{let n=DB.children.length+1;while(DB.children.some(c=>c.label==='Child'+n))n++;const id='c'+uid();
+    DB.children.push(norm({children:[{id,label:'Child'+n,room:'',keyWorker:'',startSchool:'',level:'initial'}]}).children[0]);save();location.hash='child-'+id;
+    setTimeout(()=>{ui.tab='needs';render()},0);return}
+  case 'addSuggested':{const c=child(ui.childId);const have=new Set(c.requests.map(r=>r.specialistId));const add=suggestions(c).filter(x=>!have.has(x.s.id));
+    add.forEach(x=>c.requests.push(newReq(x.s.id)));save();toast(`Added ${add.length} to the reports list`);break}
+  case 'addSelected':{const c=child(ui.drawer.c);const ids=[...document.querySelectorAll('input[name=addSpec]:checked')].map(i=>i.value);
+    ids.forEach(sid=>c.requests.push(newReq(sid)));ui.drawer=null;if(ids.length){save();toast(`Added ${ids.length}`)}break}
+  case 'addNote':{const txt=document.getElementById('noteText').value.trim();if(!txt){toast('Write the note first');return}
+    child(ui.childId).notes.push({id:uid(),type:document.getElementById('noteType').value,date:document.getElementById('noteDate').value||today(),text:txt});save();toast('Note added');break}
+  case 'addSpec':{const role=document.getElementById('newRole').value.trim();if(!role){toast('Enter a role');return}
+    DB.specialists.push({id:'s'+uid(),role,service:document.getElementById('newService').value.trim(),group:document.getElementById('newGroup').value,assesses:[],priority:3});save();toast('Added');break}
+  case 'ghSave':{const v=i=>document.getElementById(i).value.trim();lsSet(LS_GH,JSON.stringify({owner:v('ghOwner'),repo:v('ghRepo'),branch:v('ghBranch')||'main',path:v('ghPath')||'data.json',token:v('ghToken')}));GH.sha=null;boot().then(()=>toast('Settings saved'));return}
+  case 'ghPush':if(!ghCanWrite()){toast('Add owner, repo and token first');return}pushGH();return;
+  case 'ghOff':lsSet(LS_GH,JSON.stringify({owner:'',repo:'',branch:'main',path:'data.json',token:''}));setSync('local');toast('Using this device only');break;
+  case 'export':{const a2=document.createElement('a');a2.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,1)],{type:'application/json'}));a2.download='tracker-backup-'+today()+'.json';document.body.appendChild(a2);a2.click();a2.remove();return}
+  case 'copyJson':navigator.clipboard.writeText(JSON.stringify(DB,null,1)).then(()=>toast('Copied'),()=>toast('Copy not allowed here'));return;
+  case 'import':document.getElementById('importFile').click();return;
+  default:return}
+  render()}
+function doConfirmed(key){const[k,id]=key.split(':');
+  if(k==='delNote'){const c=child(ui.childId);c.notes=c.notes.filter(n=>n.id!==id);toast('Note deleted')}
+  else if(k==='delReq'){const c=child(ui.drawer.c);c.requests=c.requests.filter(r=>r.id!==ui.drawer.r);ui.drawer=null;toast('Removed')}
+  else if(k==='delChild'){DB.children=DB.children.filter(c=>c.id!==ui.drawer.c);ui.drawer=null;save();location.hash='';toast('Child deleted');return}
+  else if(k==='delSpec'){DB.specialists=DB.specialists.filter(s=>s.id!==id);toast('Deleted')}
+  else if(k==='reset'){DB=seed();toast('Demo data restored')}
+  save();render()}
+
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.tagName==='A')return;e.preventDefault();act(el.dataset.act,el.dataset)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.drawer){ui.drawer=null;render()}
+  if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('req')){e.preventDefault();act('openReq',e.target.dataset)}});
+document.addEventListener('input',e=>{if(e.target.id==='reqSearch'){ui.q=e.target.value;filterRows()}if(e.target.id==='glSearch'){ui.gq=e.target.value;filterGlossary()}});
+document.addEventListener('change',e=>{const el=e.target,ds=el.dataset;
+  if(ds.need){const c=child(ui.childId);const s=new Set(c.needs);el.checked?s.add(ds.need):s.delete(ds.need);c.needs=NEEDS.map(n=>n[1]).filter(n=>s.has(n));save();render();return}
+  if(ds.level){child(ui.childId).level=ds.level;save();render();return}
+  if(ds.fund){const c=child(ui.drawer.c);const s=new Set(c.funding);el.checked?s.add(ds.fund):s.delete(ds.fund);c.funding=FUNDING.filter(f=>s.has(f));save();return}
+  if(ds.bind){const r=findReq(ui.drawer.c,ui.drawer.r);if(!r)return;const f=ds.bind,old=r[f];r[f]=el.value;
+    if(DATE_FIELDS[f]){if(el.value!==old)logR(r,`${DATE_FIELDS[f]}: ${el.value?fmt(el.value):'cleared'}`);
+      if(f==='contacted'&&el.value&&!r.followUp)r.followUp=addDays(el.value,FOLLOW_UP_DAYS);save();render()}else save();return}
+  if(ds.cbind){const c=child(ui.drawer.c);c[ds.cbind]=el.value;save();render();return}
+  if(ds.sbind){const s=spec(ds.id);if(s){s[ds.sbind]=el.value;save();toast('Saved')}return}
+  if(ds.model==='glsec'){ui.gsec=el.value;filterGlossary();return}
+  if(el.id==='importFile'&&el.files[0]){el.files[0].text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d.children)||!Array.isArray(d.specialists))throw 0;DB=norm(d);save();render();toast('Backup restored')}).catch(()=>toast("That file isn't a tracker backup"));el.value=''}});
+window.addEventListener('hashchange',render);
+boot();
+}
+</script>
+</body>
+</html>
