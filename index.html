@@ -84,6 +84,14 @@ a.card{display:block;color:inherit;text-decoration:none}a.card:hover{border-colo
 .gterm{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:2px 18px;padding:9px 0;border-top:1px solid var(--line);font-size:16px}.gterm a{overflow-wrap:anywhere}
 .tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}.tools input{max-width:300px}.tools select{max-width:320px}
 .empty{padding:30px;text-align:center;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:16px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}.tile b{display:block;font-size:clamp(28px,5vw,36px);line-height:1.1}.tile span{font-size:15px;color:var(--muted)}
+.two-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px}
+.hb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;font-size:15px}
+.hb.mini{grid-template-columns:minmax(0,1fr) auto;padding:0}
+.hb-t{position:relative;height:12px}.hb-t i{display:block;height:100%;background:var(--brand);border-radius:0 4px 4px 0}
+.hb-t .target{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--ink)}
+.hb-v{white-space:nowrap;text-align:right;min-width:4.5em}.scroll{overflow-x:auto}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:11px 18px;border-radius:10px;font-size:15px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -94,7 +102,7 @@ a.card{display:block;color:inherit;text-decoration:none}a.card:hover{border-colo
 <header>
   <div class="bar">
     <a class="logo" href="#">Transition Tracker</a>
-    <nav id="nav"><a href="#" data-r="home">Children</a><a href="#specialists" data-r="specialists">Specialists</a><a href="#glossary" data-r="glossary">Glossary</a><a href="#settings" data-r="settings">Settings</a></nav>
+    <nav id="nav"><a href="#" data-r="home">Children</a><a href="#summary" data-r="summary">Summary</a><a href="#specialists" data-r="specialists">Specialists</a><a href="#glossary" data-r="glossary">Glossary</a><a href="#settings" data-r="settings">Settings</a></nav>
   </div>
   <div id="sync">Loading…</div>
 </header>
@@ -270,7 +278,8 @@ const GH={sha:null,
     const body={message:'Update tracker data '+new Date().toLocaleString('en-GB'),content:b64e(JSON.stringify(data,null,1)),branch:c.branch||'main'};if(this.sha)body.sha=this.sha;
     const r=await fetch(this.url(c),{method:'PUT',headers:{...this.hdr(c),'Content-Type':'application/json'},body:JSON.stringify(body)});
     if((r.status===409||r.status===422)&&retry){this.sha=null;return this.save(data,false)}
-    if(!r.ok){let m='';try{m=(await r.json()).message}catch(e){}throw new Error('GitHub '+r.status+(m?' – '+m:''))}
+    if(!r.ok){let m='';try{m=(await r.json()).message}catch(e){}
+      throw new Error(r.status===401?'the token was not accepted – check it was copied in full':(r.status===403||r.status===404)?"the token can't write to this repo – give it Contents: Read and write on "+c.repo:'GitHub '+r.status+(m?' – '+m:''))}
     this.sha=(await r.json()).content.sha}};
 let saveTimer=null,saving=false,pending=false;
 function setSync(s,m=''){const el=document.getElementById('sync');const t=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
@@ -342,11 +351,10 @@ function childCard(c){const g=groups(c);
     <div class="next">${nextAction(c)}</div></a>`}
 function viewHome(){const cur=DB.children.filter(c=>!isPast(c)),past=DB.children.filter(isPast);
   const seg=`<div class="seg" style="margin-top:12px"><button class="${ui.homeView==='current'?'on':''}" data-act="homeView" data-v="current">Current (${cur.length})</button><button class="${ui.homeView==='past'?'on':''}" data-act="homeView" data-v="past">Past children (${past.length})</button></div>`;
-  if(ui.homeView==='past'){const cnt=k=>past.filter(c=>c.outcome===k).length;const ws=past.map(planWeeks).filter(Boolean);
+  if(ui.homeView==='past'){
     const f=ui.pastFilter;const list=past.filter(c=>f==='all'||c.outcome===f).sort((a,b)=>b.left.localeCompare(a.left));
     return `<h1>Children</h1>${seg}
-    <div class="box small"><b>${past.length} children have left.</b> ${cnt('success')} got the support they needed, ${cnt('partial')} partly, ${cnt('not')} didn't${cnt('moved')?`, ${cnt('moved')} moved away`:''}.
-    ${ws.length?`EHC plans took ${Math.round(ws.reduce((a,b)=>a+b,0)/ws.length)} weeks on average (the target is 20); ${ws.filter(w=>w>20).length} of ${ws.length} were late.`:''}</div>
+    <p class="muted small">How each child's support turned out. See <a href="#summary">Summary</a> for the overall picture.</p>
     <div class="seg" style="margin-top:14px">${[['all','All'],['success','Got support'],['partial','Partly'],['not',"Didn't"],['moved','Moved']].map(([k,l])=>`<button class="${f===k?'on':''}" data-act="pastFilter" data-f="${k}">${l}</button>`).join('')}</div>
     <div class="grid" style="margin-top:4px">${list.map(childCard).join('')||'<div class="empty">None.</div>'}</div>`}
   let overdue=0;cur.forEach(c=>overdue+=groups(c).overdue);
@@ -396,6 +404,38 @@ function viewChild(id){const c=child(id);if(!c)return '<div class="empty">Child 
    ${isPast(c)?pastBox(c):ui.tab!=='needs'?ehcDetail(c):''}
    <div class="tabs" role="tablist">${tabs}</div>
    <div class="panel">${ui.tab==='needs'?viewNeeds(c):ui.tab==='notes'?viewNotes(c):viewReports(c)}</div>`}
+function hbar(label,val,max,txt,extra='',tip=''){return `<div class="hb" title="${esc(tip||label+': '+txt)}"><div class="hb-l">${label}</div><div class="hb-t"><i style="width:${max?Math.max(val/max*100,val?2:0):0}%"></i>${extra}</div><div class="hb-v">${txt}</div></div>`}
+function assessorStats(){const m=new Map();
+  DB.children.forEach(c=>c.requests.forEach(r=>{const sp=spec(r.specialistId);if(!sp||sp.group==='Other')return;const name=(r.contact||'').split('·')[0].trim()||sp.role;const k=name+'|'+sp.id;
+    if(!m.has(k))m.set(k,{name,role:sp.role,kids:new Set(),past:0,success:0,days:[],challenged:0,waiting:0});const a=m.get(k);a.kids.add(c.id);
+    if(r.contacted&&r.received)a.days.push(daysBetween(r.contacted,r.received));if(r.challenged)a.challenged++;if(r.contacted&&!r.received)a.waiting++;
+    if(isPast(c)&&c.outcome!=='moved'){a.past++;if(c.outcome==='success')a.success++}}));
+  return[...m.values()].map(a=>({...a,avg:a.days.length?Math.round(a.days.reduce((x,y)=>x+y,0)/a.days.length):null}))
+    .sort((a,b)=>b.success-a.success||(b.past?b.success/b.past:0)-(a.past?a.success/a.past:0)||(a.avg??999)-(b.avg??999))}
+function viewSummary(){const cur=DB.children.filter(c=>!isPast(c)),past=DB.children.filter(isPast);
+  const counted=past.filter(c=>c.outcome&&c.outcome!=='moved');const ok=counted.filter(c=>c.outcome==='success').length;
+  const ws=past.filter(c=>planWeeks(c)).map(c=>({c,w:planWeeks(c)}));const avgW=ws.length?Math.round(ws.reduce((a,b)=>a+b.w,0)/ws.length):null;
+  let overdue=0;cur.forEach(c=>overdue+=groups(c).overdue);
+  const tiles=[[cur.length,'children you\'re supporting now'],[overdue,'reports overdue to chase'],[counted.length?Math.round(ok/counted.length*100)+'%':'—',`of past children got the support they needed (${ok} of ${counted.length})`],[avgW?avgW+' wks':'—','average time to an EHC plan (target 20)']];
+  const oc=Object.entries(OUTCOMES).map(([k,v])=>[v[1],past.filter(c=>c.outcome===k).length]);const ocMax=Math.max(1,...oc.map(x=>x[1]));
+  const wMax=Math.max(24,...ws.map(x=>x.w));
+  const chase=cur.map(c=>[c.label,groups(c).overdue,groups(c)]).sort((a,b)=>b[1]-a[1]);const chMax=Math.max(1,...chase.map(x=>x[1]));
+  const all=assessorStats();const dMax=Math.max(1,...all.map(a=>a.avg||0));const rated=all.filter(a=>a.past),later=all.filter(a=>!a.past);
+  const row=a=>`<tr><td><b>${esc(a.name)}</b><div class="muted small">${esc(a.role)}</div></td><td>${a.kids.size}</td>
+    <td>${a.past?`${a.success} of ${a.past}`:'<span class="muted">none left yet</span>'}</td>
+    <td style="min-width:170px">${a.avg!=null?`<div class="hb mini" title="${a.days.length} report${a.days.length>1?'s':''}"><div class="hb-t"><i style="width:${a.avg/dMax*100}%"></i></div><div class="hb-v">${a.avg} days</div></div>`:'<span class="muted">no reports yet</span>'}</td>
+    <td>${a.challenged||'<span class="muted">0</span>'}</td></tr>`;
+  const table=rows=>`<div class="scroll"><table class="t"><thead><tr><th>Assessor</th><th>Children</th><th>Got support</th><th>Average time to send report</th><th>Challenged</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div>`;
+  return `<h1>Summary</h1><p class="muted">The big picture across all your children, now and past.</p>
+  <div class="tiles">${tiles.map(([n,l])=>`<div class="tile"><b>${n}</b><span>${esc(l)}</span></div>`).join('')}</div>
+  <div class="two-col">
+   <div class="card"><h2>How past children got on</h2><p class="muted small">${past.length} children who have left nursery.</p>${oc.map(([l,n])=>hbar(esc(l),n,ocMax,String(n))).join('')}</div>
+   <div class="card"><h2>Reports to chase now</h2><p class="muted small">Overdue reports for each current child.</p>${chase.map(([l,n,g])=>hbar(esc(l),n,chMax,n?`<span class="warn">${n}</span>`:'0','',`${l}: ${n} overdue, ${g.done} of ${g.total} reports in`)).join('')}</div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>How long EHC plans took</h2><p class="muted small">Weeks from asking the council to the final plan. The line is the 20-week legal deadline.</p>
+   ${ws.sort((a,b)=>b.c.left.localeCompare(a.c.left)).map(({c,w})=>hbar(`<a href="#child-${esc(c.id)}">${esc(c.label)}</a>`,w,wMax,`${w} wks${w>20?' <span class="warn">late</span>':''}`,`<b class="target" style="left:${20/wMax*100}%"></b>`,`${c.label}: ${w} weeks (left ${fmt(c.left)})`)).join('')||'<p class="muted">No EHC plans finished yet.</p>'}</div>
+  <div class="card" style="margin-top:14px"><h2>Assessors</h2><p class="muted small">Ranked by how many of their children went on to get the support they needed. Outcomes depend on many things – use this as a guide, not a judgement of the person.</p>
+   ${table(rated)}${later.length?`<details style="margin-top:12px"><summary class="small" style="cursor:pointer">${later.length} more not rated yet (none of their children have left)</summary>${table(later)}</details>`:''}</div>`}
 function viewSpecialists(){const used=id=>DB.children.reduce((n,c)=>n+c.requests.filter(r=>r.specialistId===id).length,0);
   return `<h1>Specialists</h1><p class="muted">The people you can ask for reports, and what each one looks at. Changes here show on every child.</p>
   <div class="card"><div class="row" style="margin-bottom:12px"><input id="newRole" placeholder="Role, e.g. Sleep Practitioner" style="max-width:300px"><input id="newService" placeholder="Service / team" style="max-width:260px"><select id="newGroup" style="max-width:220px" aria-label="Group">${GROUPS.map(g=>`<option>${g}</option>`).join('')}</select><button class="btn primary" data-act="addSpec">Add</button></div>
@@ -415,7 +455,8 @@ function filterGlossary(){const q=ui.gq.trim().toLowerCase();let any=0;document.
 function viewSettings(){const c=ghCfg()||{owner:'',repo:'',branch:'main',path:'data.json',token:''};
   return `<h1>Settings</h1>
   <div class="card" style="margin-top:14px"><h2>Save to GitHub (data.json)</h2>
-   <p class="small muted">The app reads and writes one <code>data.json</code> file in your repo. To save, paste a fine-grained token limited to this repo with “Contents: read and write”. The token stays in this browser only.</p>
+   <p class="small muted">The app reads and writes one <code>data.json</code> file in your repo. To save, paste a token that can change this repo's contents. The token stays in this browser only.</p>
+   <p class="small"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token on GitHub</a> – Only select repositories → this repo; Permissions → Contents → Read and write.</p>
    <div class="two"><label class="f">Owner (GitHub user)<input id="ghOwner" value="${esc(c.owner)}"></label><label class="f">Repository<input id="ghRepo" value="${esc(c.repo)}"></label>
    <label class="f">Branch<input id="ghBranch" value="${esc(c.branch||'main')}"></label><label class="f">File<input id="ghPath" value="${esc(c.path||'data.json')}"></label></div>
    <label class="f">Token (needed to save)<input id="ghToken" type="password" autocomplete="off" value="${esc(c.token||'')}" placeholder="github_pat_…"></label>
@@ -453,11 +494,11 @@ function drawerAdd(d){const c=child(d.c);const have=new Set(c.requests.map(r=>r.
   <div class="row" style="margin-top:16px"><button class="btn primary" data-act="addSelected">Add selected</button></div>`}
 
 /* ---------- render ---------- */
-function parseRoute(){const h=location.hash.replace(/^#/,'');if(h.startsWith('child-'))return['child',h.slice(6)];if(['specialists','settings','glossary'].includes(h))return[h,null];return['home',null]}
+function parseRoute(){const h=location.hash.replace(/^#/,'');if(h.startsWith('child-'))return['child',h.slice(6)];if(['specialists','settings','glossary','summary'].includes(h))return[h,null];return['home',null]}
 function render(){if(!DB)return;const[route,id]=parseRoute();
   if(route!==ui.route||id!==ui.childId){ui.route=route;ui.childId=id;ui.tab='reports';ui.group='todo';ui.q='';ui.noteFilter='all';ui.drawer=null;ui.armed=null;window.scrollTo(0,0)}
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===(route==='child'?'home':route)));
-  document.getElementById('app').innerHTML=route==='child'?viewChild(id):route==='specialists'?viewSpecialists():route==='settings'?viewSettings():route==='glossary'?viewGlossary():viewHome();
+  document.getElementById('app').innerHTML=route==='child'?viewChild(id):route==='specialists'?viewSpecialists():route==='settings'?viewSettings():route==='glossary'?viewGlossary():route==='summary'?viewSummary():viewHome();
   const d=ui.drawer;document.getElementById('drawer').innerHTML=d?`<div class="scrim" data-act="close"></div><div class="drawer" role="dialog" aria-modal="true">${d.type==='req'?drawerReq(d):d.type==='child'?drawerChild(d):drawerAdd(d)}</div>`:'';
   filterRows();if(route==='glossary')filterGlossary()}
 function filterRows(){const q=ui.q.trim().toLowerCase();document.querySelectorAll('#reqList .req').forEach(el=>{el.style.display=!q||el.dataset.hay.includes(q)?'':'none'})}
@@ -495,7 +536,8 @@ function act(a,ds){
     child(ui.childId).notes.push({id:uid(),type:document.getElementById('noteType').value,date:document.getElementById('noteDate').value||today(),text:txt});save();toast('Note added');break}
   case 'addSpec':{const role=document.getElementById('newRole').value.trim();if(!role){toast('Enter a role');return}
     DB.specialists.push({id:'s'+uid(),role,service:document.getElementById('newService').value.trim(),group:document.getElementById('newGroup').value,assesses:[],priority:3});save();toast('Added');break}
-  case 'ghSave':{const v=i=>document.getElementById(i).value.trim();lsSet(LS_GH,JSON.stringify({owner:v('ghOwner'),repo:v('ghRepo'),branch:v('ghBranch')||'main',path:v('ghPath')||'data.json',token:v('ghToken')}));GH.sha=null;boot().then(()=>toast('Settings saved'));return}
+  case 'ghSave':{const v=i=>document.getElementById(i).value.trim();lsSet(LS_GH,JSON.stringify({owner:v('ghOwner'),repo:v('ghRepo'),branch:v('ghBranch')||'main',path:v('ghPath')||'data.json',token:v('ghToken')}));GH.sha=null;
+    boot().then(async()=>{if(ghCanWrite()){await pushGH();toast(document.getElementById('sync').textContent)}else toast('Settings saved – add a token to save online')});return}
   case 'ghPush':if(!ghCanWrite()){toast('Add owner, repo and token first');return}pushGH();return;
   case 'ghOff':lsSet(LS_GH,JSON.stringify({owner:'',repo:'',branch:'main',path:'data.json',token:''}));setSync('local');toast('Using this device only');break;
   case 'export':{const a2=document.createElement('a');a2.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,1)],{type:'application/json'}));a2.download='tracker-backup-'+today()+'.json';document.body.appendChild(a2);a2.click();a2.remove();return}
