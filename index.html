@@ -122,6 +122,10 @@ details.more{border-top:1px solid var(--line);padding-top:12px}details.more summ
 .tl{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line)}.tl li{padding:5px 0;font-size:16px}.tl em{font-style:normal;color:var(--muted);display:inline-block;min-width:4.2em;margin-right:8px}
 .tl .next-step{color:var(--muted)}
 .drawer h3{margin:22px 0 8px;font-size:14px;color:var(--muted);font-weight:700}
+.next-box{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:14px 16px;margin-top:14px}.next-box>b{font-size:14px;color:var(--muted)}.next-box p{margin:6px 0 10px}
+.ns{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}.ns:first-child{border-top:0}.ns>div{flex:1}
+.steps{font-size:14px;color:var(--muted);margin:0 0 12px}.opt{display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:14px;font:inherit;font-size:17px;margin-bottom:10px;cursor:pointer}.opt.on{border-color:var(--brand)}
+details.fold{border-top:1px solid var(--line);margin-top:6px}details.fold summary{cursor:pointer;padding:14px 6px;font-weight:700;color:var(--muted);font-size:15px}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:11px 18px;border-radius:10px;font-size:15px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -132,7 +136,7 @@ details.more{border-top:1px solid var(--line);padding-top:12px}details.more summ
 <header>
   <div class="bar">
     <a class="logo" href="#">Transition Tracker</a>
-    <nav id="nav"><a href="#" data-r="home">Children</a><a href="#summary" data-r="summary">Summary</a><a href="#specialists" data-r="specialists">Specialists</a><a href="#glossary" data-r="glossary">Glossary</a><a href="#settings" data-r="settings">Settings</a></nav>
+    <nav id="nav"><a href="#" data-r="home">Children</a><a href="#summary" data-r="summary">Summary</a><a href="#more" data-r="more">More</a></nav>
   </div>
   <div id="sync">Loading…</div>
 </header>
@@ -414,17 +418,15 @@ function reqActs(c,r){const s=statusOf(r);const A=(act,l,cls='')=>`<button class
   if(s==='received')return A('qChallenge','Challenge this report');
   if(s==='challenged')return A('qRevised','New version arrived','primary')+A('qChase',"I've chased them");
   return A('qReceived','Report arrived','primary')+A('qChase',"I've chased them")}
-function viewReports(c){const g=groups(c);
-  const segs=[['todo','To do',g.todo],['waiting','Waiting',g.waiting],['done','Done',g.done]]
-    .map(([k,l,n])=>`<button class="${ui.group===k?'on':''}" data-act="group" data-g="${k}">${l} (${n})</button>`).join('');
-  let rs=c.requests.filter(r=>ui.group==='all'||GROUP_OF[statusOf(r)]===ui.group);
-  rs.sort((a,b)=>ORDER[statusOf(a)]-ORDER[statusOf(b)]||(a.followUp||'9').localeCompare(b.followUp||'9'));
-  return `<div class="seg">${segs}</div>
-  <div id="reqList">${rs.map(r=>{const sp=spec(r.specialistId)||{role:'Unknown',service:''};
-    return `<div class="req" tabindex="0" data-act="openReq" data-c="${esc(c.id)}" data-r="${esc(r.id)}" data-hay="${esc((sp.role+' '+sp.service+' '+r.contact).toLowerCase())}">
-    <div class="who"><b>${esc(sp.role)}</b><div class="st">${statusLine(r)}</div></div><span class="chev" aria-hidden="true">›</span></div>`}).join('')
-    ||`<div class="empty">${ui.group==='todo'?'Nothing to do here right now.':'Nothing here.'}</div>`}</div>
-  <button class="btn link" style="margin-top:8px" data-act="openAdd">+ Add someone</button>`}
+function viewReports(c){const sorted=c.requests.slice().sort((a,b)=>ORDER[statusOf(a)]-ORDER[statusOf(b)]||(a.followUp||'9').localeCompare(b.followUp||'9'));
+  const row=r=>{const sp=spec(r.specialistId)||{role:'Unknown',service:''};return `<div class="req" tabindex="0" data-act="openReq" data-c="${esc(c.id)}" data-r="${esc(r.id)}"><div class="who"><b>${esc(sp.role)}</b><div class="st">${statusLine(r)}</div></div><span class="chev" aria-hidden="true">›</span></div>`};
+  const part=k=>sorted.filter(r=>GROUP_OF[statusOf(r)]===k);const todo=part('todo'),wait=part('waiting'),done=part('done');
+  if(!c.requests.length)return `<p class="muted">Nobody on the list yet.</p><button class="btn primary" data-act="tab" data-t="needs">See who to ask</button> <button class="btn link" data-act="openAdd">+ Add someone</button>`;
+  const fold=(k,l,xs)=>xs.length?`<details class="fold" ${ui.open&&ui.open[k]?'open':''} data-k="${k}"><summary>${l} (${xs.length})</summary><div id="reqList">${xs.map(row).join('')}</div></details>`:'';
+  const nc=todo.filter(r=>statusOf(r)==='notcontacted').length;
+  return `<div class="row" style="flex-wrap:nowrap"><h2 class="grp" style="margin:0">To do (${todo.length})</h2><span class="spacer"></span>${nc>1?`<button class="btn link sm" data-act="askAll">I've asked all ${nc}</button>`:''}</div>${todo.length?`<div id="reqList">${todo.map(row).join('')}</div>`:'<p class="muted" style="margin:4px 0 12px">Nothing to do right now.</p>'}
+  ${fold('wait','Waiting for',wait)}${fold('done','Reports in',done)}
+  <button class="btn link" style="margin-top:8px;padding-left:0" data-act="openAdd">+ Add someone</button>`}
 function viewNeeds(c){const sug=suggestLevel(c);const sg=suggestions(c);const onList=new Set(c.requests.map(r=>r.specialistId));const toAdd=sg.filter(x=>!onList.has(x.s.id));
   const areas=Object.entries(AREAS).map(([k,name])=>`<div class="area"><h3>${esc(name)}</h3><div class="checks">${NEEDS.filter(n=>n[0]===k).map(n=>`<label><input type="checkbox" data-need="${n[1]}" ${c.needs.includes(n[1])?'checked':''}><span>${esc(n[2])}</span></label>`).join('')}</div></div>`).join('');
   const levels=Object.entries(LEVELS).map(([k,[t,d]])=>`<label class="level ${c.level===k?'on':''}"><input type="radio" name="level" data-level="${k}" ${c.level===k?'checked':''}><b>${t}${sug[0]===k?'<span class="tagS">Suggested</span>':''}</b><span>${d}</span></label>`).join('');
@@ -441,14 +443,17 @@ function viewNotes(c){const f=ui.noteFilter;const ns=c.notes.filter(n=>f==='all'
 function armBtn(key,label,cls=''){const on=ui.armed===key;return `<button class="btn ${cls} ${on?'arm':''}" data-act="arm" data-key="${esc(key)}">${on?'Tap again to confirm':label}</button>`}
 function pastBox(c){const o=OUTCOMES[c.outcome]||['','No outcome recorded yet','muted'];const w=planWeeks(c);
   return `<div class="box"><b class="${o[2]}">${o[0]} ${esc(o[1])}</b><div class="small" style="margin-top:4px">Left ${fmt(c.left)}${c.placement?' · '+esc(c.placement):''}${w?` · EHC plan took ${w} weeks`:''}</div>${c.outcomeNote?`<p class="small" style="margin:6px 0 0">${esc(c.outcomeNote)}</p>`:''}</div>`}
+function nextSteps(c){if(c.requests.length)return '';
+  if(!c.needs.length)return `<div class="next-box"><b>Next step</b><p>Tick what ${esc(c.label)} finds hard, and the app will suggest who to ask.</p><button class="btn primary" data-act="tab" data-t="needs">Start on Needs</button></div>`;
+  return `<div class="next-box"><b>Next step</b><p>Choose who to ask for reports.</p><button class="btn primary" data-act="tab" data-t="needs">See suggestions</button></div>`}
 function viewChild(id){const c=child(id);if(!c)return '<div class="empty">Child not found. <a href="#">Back to children</a></div>';const g=groups(c);
-  const tabs=[['needs','Needs'],['reports',`Reports (${g.total})`],['notes',`Notes (${c.notes.length})`]].map(([t,l])=>`<button class="tab ${ui.tab===t?'on':''}" data-act="tab" data-t="${t}">${l}</button>`).join('');
+  const tabs=[['reports',`Reports (${g.total})`],['needs','Needs'],['notes',`Notes (${c.notes.length})`]].map(([t,l])=>`<button class="tab ${ui.tab===t?'on':''}" data-act="tab" data-t="${t}">${l}</button>`).join('');
   const lvl=c.level==='statutory'?ehcLine(c):LEVELS[c.level][0]+' support';
   const k=c.level==='statutory'&&c.ehcnaDate&&![EHC_STAGES[0],EHC_STAGES[4],EHC_STAGES[5]].includes(c.ehcStage);
   const sub=isPast(c)?'':k?`${esc(ehcLine(c))} · final plan due ${fmt(addDays(c.ehcnaDate,140))}`:esc(c.level==='statutory'?ehcLine(c):LEVELS[c.level][0]+' support');
   return `<a href="#" class="small" data-act="backHome" data-v="${isPast(c)?'past':'current'}">‹ ${isPast(c)?'Past children':'Children'}</a>
    <div class="row" style="margin-top:6px;flex-wrap:nowrap"><h1>${esc(c.label)}</h1><span class="spacer"></span><button class="btn sm" data-act="openChild">Edit</button></div>
-   ${sub?`<div class="muted">${sub}</div>`:''}${isPast(c)?pastBox(c):''}
+   ${sub?`<div class="muted">${sub}</div>`:''}${isPast(c)?pastBox(c):nextSteps(c)}
    <div class="tabs" role="tablist">${tabs}</div>
    <div class="panel">${ui.tab==='needs'?viewNeeds(c):ui.tab==='notes'?viewNotes(c):viewReports(c)}</div>`}
 function hbar(label,val,max,txt,extra='',tip=''){return `<div class="hb" title="${esc(tip||label+': '+txt)}"><div class="hb-l">${label}</div><div class="hb-t"><i style="width:${max?Math.max(val/max*100,val?2:0):0}%"></i>${extra}</div><div class="hb-v">${txt}</div></div>`}
@@ -490,6 +495,11 @@ function viewSummary(){const cur=DB.children.filter(c=>!isPast(c)),past=DB.child
   <div class="card" style="margin-top:14px"><h2>Assessors</h2><p class="muted small">Ranked by how many of their children went on to get the support they needed. Outcomes depend on many things – use this as a guide, not a judgement of the person.</p>
    ${table(rated.slice(0,8))}${rated.length>8||later.length?`<details style="margin-top:12px"><summary class="small" style="cursor:pointer;color:var(--brand)">Show everyone else (${rated.length-8+later.length})</summary>${table([...rated.slice(8),...later])}</details>`:''}</div>`}
 function usedCount(id){return DB.children.filter(c=>c.requests.some(r=>r.specialistId===id)).length}
+function viewMore(){const it=[['specialists','Specialists','Everyone you ask for reports, and what they look at'],['guides','Guides','The Early Years SEND handbook and reference guide'],['glossary','Glossary','What all the terms and acronyms mean'],['settings','Settings','Saving online, backups and demo data']];
+  return `<h1>More</h1><div class="list" style="margin-top:12px">${it.map(([h,t,d])=>`<a class="req" href="#${h}" style="color:inherit;text-decoration:none"><div class="who"><b>${t}</b><div class="st muted">${d}</div></div><span class="chev">›</span></a>`).join('')}</div>`}
+function viewGuides(){const g=[['guides/Early_Years_SEND_Practitioner_Handbook.pdf','Practitioner handbook','79 pages · how to run the process: APDR, parents, multi-agency meetings, EHCP, transition, case studies and templates'],
+  ['guides/Early_Years_SEND_Reference_Guide.pdf','Reference guide','14 pages · terms, services, funding and organisations (the Glossary is built from this)']];
+  return `<h1>Guides</h1><p class="muted">Opens in a new tab. England, with Essex examples – check local rules before relying on them.</p><div class="list" style="margin-top:12px">${g.map(([f,t,d])=>`<a class="req" href="${f}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><div class="who"><b>${t}</b><div class="st muted">${d}</div></div><span class="chev">›</span></a>`).join('')}</div>`}
 function viewSpecialists(){
   return `<div class="row" style="flex-wrap:nowrap"><h1>Specialists</h1><span class="spacer"></span><button class="btn primary" data-act="openSpec" data-id="">+ Add</button></div><p class="muted">Everyone you can ask for a report. Tap someone to change their details.</p>
   ${GROUPS.map(gr=>{const xs=DB.specialists.filter(s=>(s.group||'Other')===gr);return xs.length?`<h2 class="grp">${esc(gr)}</h2><div class="list">${xs.map(s=>{const u=usedCount(s.id);
@@ -534,17 +544,13 @@ function drawerReq(d){const c=child(d.c),r=findReq(d.c,d.r);if(!r)return '';cons
   ${ui.editDates?`<h3>Correct a date</h3><div class="two">${Object.entries(DATE_FIELDS).map(([f,l])=>`<label class="f">${l}<input type="date" data-bind="${f}" value="${esc(r[f])}"></label>`).join('')}</div><button class="btn sm" data-act="toggle" data-k="editDates">Done</button>`:''}
   <div class="row" style="margin-top:22px;gap:4px 16px">${ui.editDates?'':'<button class="btn link sm" style="padding-left:0" data-act="toggle" data-k="editDates">Correct a date</button>'}${armBtn('delReq','Remove from '+c.label,'link sm danger')}</div>`}
 function drawerChild(d){const c=child(d.c);if(!c)return '';const F=(f,l,type='text')=>`<label class="f">${l}<input type="${type}" data-cbind="${f}" value="${esc(c[f])}"></label>`;
-  return `<div class="row"><h2 style="margin:0">Edit ${esc(c.label)}</h2><span class="spacer"></span><button class="btn link" data-act="close">Done</button></div><div style="height:12px"></div>
+  return `<div class="row"><h2 style="margin:0">Edit ${esc(c.label)}</h2><button class="x" data-act="close" aria-label="Close">×</button></div><div style="height:12px"></div>
   ${F('label','Name on card')}${F('room','Room')}${F('keyWorker','Key person')}${F('startSchool','Starts school','date')}${F('diagnosis','Diagnosis (if any)')}
   ${c.level==='statutory'?`<label class="f">EHC needs assessment<select data-cbind="ehcStage">${EHC_STAGES.map(s=>`<option ${s===c.ehcStage?'selected':''}>${esc(s)}</option>`).join('')}</select></label>${F('ehcnaDate','Date the assessment was requested','date')}`:''}
   <div style="font-size:14px;color:var(--muted);margin-bottom:14px">Funding applied for or in place<div class="checks">${FUNDING.map(f=>`<label><input type="checkbox" data-fund="${f}" ${c.funding.includes(f)?'checked':''}><span style="color:var(--ink)">${f}</span></label>`).join('')}</div></div>
-  <h3 style="margin-top:24px">When ${esc(c.label)} leaves</h3><p class="small muted">Fill this in when they leave nursery – they'll move to Past children.</p>
-  ${F('left','Left nursery on','date')}
-  <label class="f">How did it go?<select data-cbind="outcome"><option value="">Choose…</option>${Object.entries(OUTCOMES).map(([k,v])=>`<option value="${k}" ${c.outcome===k?'selected':''}>${esc(v[1])}</option>`).join('')}</select></label>
-  ${F('placement','Where did they go? (school / setting)')}
   ${c.level==='statutory'?F('planDate','Date the final EHC plan was issued','date'):''}
-  <label class="f">What happened / lessons learned<textarea data-cbind="outcomeNote">${esc(c.outcomeNote)}</textarea></label>
-  <div style="margin-top:20px">${armBtn('delChild','Delete this child','danger')}</div>`}
+  <div class="bigacts" style="margin-top:20px"><button class="btn" data-act="leaveOpen">${c.left?'Change how it went':`${esc(c.label)} has left nursery`}</button></div>
+  <div style="margin-top:8px">${armBtn('delChild','Delete this child','link danger')}</div>`}
 function drawerSpec(d){const s=d.id?spec(d.id):null;const v=f=>s?esc(s[f]):'';const u=s?usedCount(s.id):0;const b=f=>s?`data-sbind="${f}" data-id="${esc(s.id)}"`:`id="new_${f}"`;
   return `<div class="row"><h2 style="margin:0">${s?esc(s.role):'Add a specialist'}</h2><span class="spacer"></span><button class="btn link" data-act="close">${s?'Done':'Cancel'}</button></div><div style="height:12px"></div>
   <label class="f">Role<input ${b('role')} value="${v('role')}" placeholder="e.g. Sleep Practitioner"></label>
@@ -552,6 +558,19 @@ function drawerSpec(d){const s=d.id?spec(d.id):null;const v=f=>s?esc(s[f]):'';co
   <label class="f">Group<select ${b('group')}>${GROUPS.map(g=>`<option ${s&&s.group===g?'selected':''}>${g}</option>`).join('')}</select></label>
   <div style="font-size:14px;color:var(--muted)">What do they look at? (used for suggestions)<div class="checks">${NEEDS.map(n=>`<label><input type="checkbox" ${s?`data-assess="${n[1]}"`:`name="newAssess" value="${n[1]}"`} ${s&&(s.assesses||[]).includes(n[1])?'checked':''}><span style="color:var(--ink)">${esc(n[2])}</span></label>`).join('')}</div></div>
   ${s?`<p class="muted small" style="margin-top:16px">On the list for ${u} child${u===1?'':'ren'}.</p>${u?'':`<div style="margin-top:8px">${armBtn('delSpec:'+s.id,'Delete this specialist','danger')}</div>`}`:`<div class="bigacts"><button class="btn primary" data-act="addSpec">Add specialist</button></div>`}`}
+function drawerWiz(){const w=ui.wiz;const head=(t)=>`<div class="row"><h2 style="margin:0">${t}</h2><button class="x" data-act="close" aria-label="Close">×</button></div><p class="steps">Step ${w.step} of 4</p>`;
+  const nav=(next,label='Next')=>`<div class="bigacts">${next}${w.step>1?'<button class="btn link" data-act="wizBack">Back</button>':''}</div>`;
+  if(w.step===1)return head('Add a child')+`<label class="f">Name on card<input id="wLabel" value="${esc(w.label)}"></label><label class="f">Room<input id="wRoom" value="${esc(w.room)}" placeholder="e.g. Rainbows room"></label><label class="f">Starts school<input id="wStart" type="date" value="${esc(w.startSchool)}"></label>`+nav('<button class="btn primary" data-act="wizNext">Next</button>');
+  if(w.step===2)return head(`What does ${esc(w.label)} find hard?`)+`<p class="muted small">Tick anything noticed. No diagnosis needed. You can change this later.</p>`+Object.entries(AREAS).map(([k,name])=>`<h3>${esc(name)}</h3><div class="checks">${NEEDS.filter(n=>n[0]===k).map(n=>`<label><input type="checkbox" data-wneed="${n[1]}" ${w.needs.includes(n[1])?'checked':''}><span>${esc(n[2])}</span></label>`).join('')}</div>`).join('')+nav('<button class="btn primary" data-act="wizNext">Next</button>');
+  if(w.step===3){const sug=suggestLevel(w);return head('Level of support')+`<p class="muted small">Suggested from what you ticked (${esc(sug[1])}). You decide.</p>`+Object.entries(LEVELS).map(([k,[t,d]])=>`<button class="opt ${w.level===k?'on':''}" data-act="wizLevel" data-l="${k}"><b>${t}</b>${sug[0]===k?'<span class="tagS">Suggested</span>':''}<div class="small muted">${d}</div></button>`).join('')+nav('<button class="btn primary" data-act="wizNext">Next</button>')}
+  const sg=suggestions(w);return head('Who to ask for reports')+`<p class="muted small">Ticked from what you chose. Untick anyone you don't need – you can add more later.</p><div class="checks">${sg.map(x=>`<label><input type="checkbox" name="wPick" value="${esc(x.s.id)}" ${w.picks.includes(x.s.id)?'checked':''}><span><b>${esc(x.s.role)}</b><br><span class="small muted">${esc(x.why)}</span></span></label>`).join('')||'<p class="muted">Nobody suggested – you can add people later.</p>'}</div>`+nav(`<button class="btn primary" data-act="wizCreate">Add ${esc(w.label)}</button>`)}
+function drawerLeave(d){const c=child(d.c);const L=ui.leave;
+  return `<div class="row"><h2 style="margin:0">${esc(c.label)} has left</h2><button class="x" data-act="close" aria-label="Close">×</button></div><p class="muted small">They'll move to Past children, where their reports and notes are kept.</p>
+  <h3>How did it go?</h3>${Object.entries(OUTCOMES).map(([k,v])=>`<button class="opt ${L.outcome===k?'on':''}" data-act="leaveOutcome" data-o="${k}">${esc(v[1])}</button>`).join('')}
+  <label class="f" style="margin-top:8px">Where did they go?<input id="lPlace" value="${esc(L.placement)}" placeholder="e.g. Mainstream Reception with an EHC plan"></label>
+  <label class="f">Date they left<input id="lLeft" type="date" value="${esc(L.left)}"></label>
+  <label class="f">What happened / lessons learned<textarea id="lNote" rows="3">${esc(L.note)}</textarea></label>
+  <div class="bigacts"><button class="btn primary" data-act="leaveSave">Save</button>${c.left?'<button class="btn link" data-act="unleave">Actually, they haven\'t left – make current again</button>':''}</div>`}
 function drawerAdd(d){const c=child(d.c);const have=new Set(c.requests.map(r=>r.specialistId));const avail=DB.specialists.filter(s=>!have.has(s.id));
   return `<div class="row"><h2 style="margin:0">Add someone</h2><span class="spacer"></span><button class="btn link" data-act="close">Cancel</button></div>
   <p class="small muted">Tick who needs to send a report for ${esc(c.label)}. Tip: the Needs tab suggests who to ask.</p>
@@ -559,12 +578,13 @@ function drawerAdd(d){const c=child(d.c);const have=new Set(c.requests.map(r=>r.
   <div class="row" style="margin-top:16px"><button class="btn primary" data-act="addSelected">Add selected</button></div>`}
 
 /* ---------- render ---------- */
-function parseRoute(){const h=location.hash.replace(/^#/,'');if(h.startsWith('child-'))return['child',h.slice(6)];if(['specialists','settings','glossary','summary'].includes(h))return[h,null];return['home',null]}
+function parseRoute(){const h=location.hash.replace(/^#/,'');if(h.startsWith('child-'))return['child',h.slice(6)];if(['specialists','settings','glossary','summary','more','guides'].includes(h))return[h,null];return['home',null]}
 function render(){if(!DB)return;const[route,id]=parseRoute();
-  if(route!==ui.route||id!==ui.childId){ui.route=route;ui.childId=id;ui.tab='reports';ui.group='todo';ui.q='';ui.noteFilter='all';ui.drawer=null;ui.armed=null;window.scrollTo(0,0)}
-  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===(route==='child'?'home':route)));
-  document.getElementById('app').innerHTML=route==='child'?viewChild(id):route==='specialists'?viewSpecialists():route==='settings'?viewSettings():route==='glossary'?viewGlossary():route==='summary'?viewSummary():viewHome();
-  const d=ui.drawer;document.getElementById('drawer').innerHTML=d?`<div class="scrim" data-act="close"></div><div class="drawer" role="dialog" aria-modal="true">${d.type==='req'?drawerReq(d):d.type==='child'?drawerChild(d):d.type==='spec'?drawerSpec(d):drawerAdd(d)}</div>`:'';
+  if(route!==ui.route||id!==ui.childId){ui.route=route;ui.childId=id;ui.tab='reports';ui.group='todo';ui.q='';ui.noteFilter='all';ui.drawer=null;ui.armed=null;ui.open={};window.scrollTo(0,0)}
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===(route==='child'?'home':['specialists','settings','glossary','guides'].includes(route)?'more':route)));
+  document.getElementById('app').innerHTML=route==='child'?viewChild(id):route==='specialists'?viewSpecialists():route==='settings'?viewSettings():route==='glossary'?viewGlossary():route==='summary'?viewSummary():route==='more'?viewMore():route==='guides'?viewGuides():viewHome();
+  if(['specialists','settings','glossary','guides'].includes(route))document.getElementById('app').insertAdjacentHTML('afterbegin','<a href="#more" class="small">‹ More</a>');
+  const d=ui.drawer;document.getElementById('drawer').innerHTML=d?`<div class="scrim" data-act="close"></div><div class="drawer" role="dialog" aria-modal="true">${d.type==='req'?drawerReq(d):d.type==='child'?drawerChild(d):d.type==='spec'?drawerSpec(d):d.type==='wiz'?drawerWiz():d.type==='leave'?drawerLeave(d):drawerAdd(d)}</div>`:'';
   filterRows();if(route==='glossary')filterGlossary()}
 function filterRows(){const q=ui.q.trim().toLowerCase();document.querySelectorAll('#reqList .req').forEach(el=>{el.style.display=!q||el.dataset.hay.includes(q)?'':'none'})}
 
@@ -582,6 +602,7 @@ function act(a,ds){
   switch(a){
   case 'openReq':ui.drawer={type:'req',c:ds.c,r:ds.r};ui.armed=null;ui.editContact=false;ui.editDates=false;break;
   case 'toggle':ui[ds.k]=!ui[ds.k];break;
+  case 'askAll':{const c=child(ui.childId);let n=0;c.requests.forEach(r=>{if(statusOf(r)==='notcontacted'){quick.qAsk(r);n++}});save();toast(`Marked ${n} as asked – follow up in 2 weeks`);break}
   case 'openChild':ui.drawer={type:'child',c:ui.childId};ui.armed=null;break;
   case 'openAdd':ui.drawer={type:'add',c:ui.childId};break;
   case 'openSpec':ui.drawer={type:'spec',id:ds.id};ui.armed=null;break;
@@ -592,9 +613,22 @@ function act(a,ds){
   case 'group':ui.group=ds.g;break;
   case 'noteFilter':ui.noteFilter=ds.f;break;
   case 'arm':{if(ui.armed!==ds.key){ui.armed=ds.key;render();setTimeout(()=>{if(ui.armed===ds.key){ui.armed=null;render()}},4000);return}ui.armed=null;doConfirmed(ds.key);return}
-  case 'addChild':{let n=DB.children.length+1;while(DB.children.some(c=>c.label==='Child'+n))n++;const id='c'+uid();
-    DB.children.push(norm({children:[{id,label:'Child'+n,room:'',keyWorker:'',startSchool:'',level:'initial'}]}).children[0]);save();location.hash='child-'+id;
-    setTimeout(()=>{ui.tab='needs';render()},0);return}
+  case 'addChild':{let n=1;while(DB.children.some(c=>c.label==='Child'+n))n++;ui.wiz={step:1,label:'Child'+n,room:'',startSchool:'',needs:[],level:null,picks:null};ui.drawer={type:'wiz'};break}
+  case 'wizNext':{const w=ui.wiz;if(w.step===1){w.label=document.getElementById('wLabel').value.trim()||w.label;w.room=document.getElementById('wRoom').value.trim();w.startSchool=document.getElementById('wStart').value}
+    if(w.step===2&&!w.level)w.level=suggestLevel(w)[0];
+    if(w.step===3)w.picks=suggestions(w).map(x=>x.s.id);
+    w.step++;break}
+  case 'wizBack':ui.wiz.step--;break;
+  case 'wizLevel':ui.wiz.level=ds.l;break;
+  case 'wizCreate':{const w=ui.wiz;const id='c'+uid();const picks=[...document.querySelectorAll('input[name=wPick]:checked')].map(i=>i.value);
+    const c=norm({children:[{id,label:w.label,room:w.room,startSchool:w.startSchool,keyWorker:'',level:w.level||'initial',needs:w.needs}]}).children[0];
+    picks.forEach(sid=>c.requests.push(newReq(sid)));DB.children.push(c);ui.drawer=null;save();location.hash='child-'+id;toast(`${w.label} added`);return}
+  case 'leaveOpen':ui.leave={left:today(),outcome:'',placement:'',note:''};{const c=child(ui.drawer.c);if(c.left)ui.leave={left:c.left,outcome:c.outcome,placement:c.placement,note:c.outcomeNote}}ui.drawer={type:'leave',c:ui.drawer.c};break;
+  case 'leaveOutcome':ui.leave.outcome=ds.o;['lLeft','lPlace','lNote'].forEach(i=>{const el=document.getElementById(i);if(el)ui.leave[{lLeft:'left',lPlace:'placement',lNote:'note'}[i]]=el.value});break;
+  case 'leaveSave':{const c=child(ui.drawer.c);const L=ui.leave;if(!L.outcome){toast('Choose how it went');return}
+    c.left=document.getElementById('lLeft').value||today();c.outcome=L.outcome;c.placement=document.getElementById('lPlace').value.trim();c.outcomeNote=document.getElementById('lNote').value.trim();
+    ui.drawer=null;ui.homeView='past';save();toast(`${c.label} moved to Past`);break}
+  case 'unleave':{const c=child(ui.drawer.c);c.left='';c.outcome='';ui.drawer=null;save();toast(`${c.label} is current again`);break}
   case 'addSuggested':{const c=child(ui.childId);const have=new Set(c.requests.map(r=>r.specialistId));const add=suggestions(c).filter(x=>!have.has(x.s.id));
     add.forEach(x=>c.requests.push(newReq(x.s.id)));save();toast(`Added ${add.length} to the reports list`);break}
   case 'addSelected':{const c=child(ui.drawer.c);const ids=[...document.querySelectorAll('input[name=addSpec]:checked')].map(i=>i.value);
@@ -622,9 +656,11 @@ function doConfirmed(key){const[k,id]=key.split(':');
 
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;if(el.tagName==='A'){if(el.dataset.act==='backHome')ui.homeView=el.dataset.v;return}e.preventDefault();act(el.dataset.act,el.dataset)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.drawer){ui.drawer=null;render()}
-  if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('req')){e.preventDefault();act(e.target.dataset.act,e.target.dataset)}});
+  if((e.key==='Enter'||e.key===' ')&&e.target.classList&&(e.target.classList.contains('req')||e.target.classList.contains('ns'))){e.preventDefault();act(e.target.dataset.act,e.target.dataset)}});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('fold')){ui.open=ui.open||{};ui.open[d.dataset.k]=d.open}},true);
 document.addEventListener('input',e=>{if(e.target.id==='reqSearch'){ui.q=e.target.value;filterRows()}if(e.target.id==='glSearch'){ui.gq=e.target.value;filterGlossary()}});
 document.addEventListener('change',e=>{const el=e.target,ds=el.dataset;
+  if(ds.wneed){const w=ui.wiz;const st=new Set(w.needs);el.checked?st.add(ds.wneed):st.delete(ds.wneed);w.needs=NEEDS.map(n=>n[1]).filter(n=>st.has(n));w.level=null;return}
   if(ds.need){const c=child(ui.childId);const s=new Set(c.needs);el.checked?s.add(ds.need):s.delete(ds.need);c.needs=NEEDS.map(n=>n[1]).filter(n=>s.has(n));save();render();return}
   if(ds.level){child(ui.childId).level=ds.level;save();render();return}
   if(ds.fund){const c=child(ui.drawer.c);const s=new Set(c.funding);el.checked?s.add(ds.fund):s.delete(ds.fund);c.funding=FUNDING.filter(f=>s.has(f));save();return}
