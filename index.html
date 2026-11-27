@@ -43,10 +43,10 @@ input,select,textarea{font:inherit;font-size:16px;padding:9px 11px;border:1px so
 textarea{min-height:100px;resize:vertical}
 label.f{display:block;font-size:14px;color:var(--muted);margin-bottom:14px}label.f>*{margin-top:4px}
 .note-demo{font-size:14px;color:var(--muted);margin-bottom:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin-top:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin-top:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
 a.card{display:block;color:inherit;text-decoration:none}a.card:hover{border-color:var(--muted)}
-.card .name{font-size:21px;font-weight:700}
+.card .name{font-size:20px;font-weight:700;margin-bottom:2px}
 .prog{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:14px 0 6px}.prog i{display:block;height:100%;background:var(--brand)}
 .card .next{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:22px 0 0}
@@ -367,28 +367,22 @@ function nextAction(c){const rs=c.requests.map(r=>({r,s:statusOf(r),sp:spec(r.sp
 function cardTone(c){if(isPast(c))return{success:'t-ok',not:'t-bad'}[c.outcome]||'t-grey';const rs=c.requests.map(statusOf);
   if(rs.includes('overdue'))return 't-bad';if(rs.includes('due')||rs.includes('notcontacted'))return 't-amber';if(rs.length&&rs.every(x=>x==='received'))return 't-ok';return 't-grey'}
 function childCard(c){const g=groups(c);
-  if(isPast(c)){const o=OUTCOMES[c.outcome]||['','No outcome recorded','muted'];const w=planWeeks(c);
-    return `<a class="card tone ${cardTone(c)}" href="#child-${esc(c.id)}"><div class="name">${esc(c.label)}</div><div class="muted small">Left ${fmt(c.left)} · ${esc(c.room)}</div>
-    <div class="small" style="margin-top:10px"><span class="${o[2]}"><b>${o[0]} ${esc(o[1])}</b></span></div>
-    <div class="small" style="margin-top:4px">${esc(c.placement)}</div>
-    ${w?`<div class="next">EHC plan took ${w} weeks${w>20?' <span class="warn">(late)</span>':''}</div>`:''}</a>`}
+  if(isPast(c)){const o=OUTCOMES[c.outcome];const w=planWeeks(c);
+    return `<a class="card tone ${cardTone(c)}" href="#child-${esc(c.id)}"><div class="name">${esc(c.label)}</div>
+    <div>${o?esc(o[1]):'No outcome recorded'}</div>
+    <div class="muted small">Left ${fmt(c.left)}${c.placement?' · '+esc(c.placement):''}${w?` · plan took ${w} weeks`:''}</div></a>`}
   const lvl=c.level==='statutory'?ehcLine(c):LEVELS[c.level][0]+' support';
-  return `<a class="card tone ${cardTone(c)}" href="#child-${esc(c.id)}"><div class="name">${esc(c.label)}</div><div class="muted small">${esc(c.room)}</div>
-    <div class="small" style="margin-top:6px">${esc(lvl)}</div>
-    ${g.total?`<div class="prog"><i style="width:${g.done/g.total*100}%"></i></div><div class="small">${g.done} of ${g.total} reports in</div>`:''}
-    <div class="next">${nextAction(c)}</div></a>`}
+  const line=!g.total?'Nobody asked yet':`${g.done} of ${g.total} reports in${g.overdue?` · ${g.overdue} to chase`:g.todo?` · ${g.todo} to do`:''}`;
+  return `<a class="card tone ${cardTone(c)}" href="#child-${esc(c.id)}"><div class="name">${esc(c.label)}</div>
+    <div class="muted small">${esc(lvl)}</div><div style="margin-top:6px">${line}</div></a>`}
 function viewHome(){const cur=DB.children.filter(c=>!isPast(c)),past=DB.children.filter(isPast);
-  const seg=`<div class="seg" style="margin-top:12px"><button class="${ui.homeView==='current'?'on':''}" data-act="homeView" data-v="current">Current (${cur.length})</button><button class="${ui.homeView==='past'?'on':''}" data-act="homeView" data-v="past">Past children (${past.length})</button></div>`;
-  if(ui.homeView==='past'){
-    const f=ui.pastFilter;const list=past.filter(c=>f==='all'||c.outcome===f).sort((a,b)=>b.left.localeCompare(a.left));
-    return `<h1>Children</h1>${seg}
-    <p class="muted small">How each child's support turned out. See <a href="#summary">Summary</a> for the overall picture.</p><div class="key"><span class="t-ok"><i></i>Got the support they needed</span><span class="t-grey"><i></i>Partly / moved</span><span class="t-bad"><i></i>Didn't</span></div>
-    <div class="seg" style="margin-top:14px">${[['all','All'],['success','Got support'],['partial','Partly'],['not',"Didn't"],['moved','Moved']].map(([k,l])=>`<button class="${f===k?'on':''}" data-act="pastFilter" data-f="${k}">${l}</button>`).join('')}</div>
-    <div class="grid" style="margin-top:4px">${list.map(childCard).join('')||'<div class="empty">None.</div>'}</div>`}
-  let overdue=0;cur.forEach(c=>overdue+=groups(c).overdue);
-  return `<h1>Children</h1><p class="muted">${overdue?`<span class="warn">${overdue} report${overdue>1?'s':''} to chase</span> across ${cur.length} children.`:`${cur.length} children. Nothing overdue.`}</p>${seg}<div class="key"><span class="t-bad"><i></i>Needs chasing</span><span class="t-amber"><i></i>Something to do soon</span><span class="t-grey"><i></i>Waiting</span><span class="t-ok"><i></i>All reports in</span></div>
-  <div class="grid" style="margin-top:4px">${cur.map(childCard).join('')}
-    <button class="card" data-act="addChild" style="font:inherit;font-size:17px;color:var(--brand);cursor:pointer;border-style:dashed;min-height:140px">+ Add a child</button></div>`}
+  const seg=`<div class="seg"><button class="${ui.homeView==='current'?'on':''}" data-act="homeView" data-v="current">Current (${cur.length})</button><button class="${ui.homeView==='past'?'on':''}" data-act="homeView" data-v="past">Past (${past.length})</button></div>`;
+  const head=`<div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><h1>Children</h1><span class="spacer"></span>${ui.homeView==='current'?'<button class="btn sm" data-act="addChild">+ Add</button>':''}</div>`;
+  if(ui.homeView==='past'){const f=ui.pastFilter;const list=past.filter(c=>f==='all'||c.outcome===f).sort((a,b)=>b.left.localeCompare(a.left));
+    return `${head}${seg}<div class="key"><span class="t-ok"><i></i>Got the support they needed</span><span class="t-grey"><i></i>Partly or moved</span><span class="t-bad"><i></i>Didn't</span></div>
+    <div class="grid">${list.map(childCard).join('')||'<div class="empty">None.</div>'}</div>`}
+  return `${head}${seg}<div class="key"><span class="t-bad"><i></i>Needs chasing</span><span class="t-amber"><i></i>To do soon</span><span class="t-grey"><i></i>Waiting</span><span class="t-ok"><i></i>All in</span></div>
+  <div class="grid">${cur.map(childCard).join('')}</div>`}
 function reqActs(c,r){const s=statusOf(r);const A=(act,l,cls='')=>`<button class="btn sm ${cls}" data-act="${act}" data-c="${esc(c.id)}" data-r="${esc(r.id)}">${l}</button>`;
   if(s==='notcontacted')return A('qAsk',"I've asked for the report",'primary');
   if(s==='received')return A('qChallenge','Challenge this report');
@@ -455,10 +449,10 @@ function viewSummary(){const cur=DB.children.filter(c=>!isPast(c)),past=DB.child
   <div class="tiles">${tiles.map(([n,l])=>`<div class="tile"><b>${n}</b><span>${esc(l)}</span></div>`).join('')}</div>
   <div class="two-col">
    <div class="card"><h2>How past children got on</h2><p class="muted small">${past.length} children who have left nursery.</p>${oc.map(([l,n])=>hbar(esc(l),n,ocMax,String(n))).join('')}</div>
-   <div class="card"><h2>Reports to chase now</h2><p class="muted small">Overdue reports for each current child.</p>${chase.map(([l,n,g])=>hbar(esc(l),n,chMax,n?`<span class="warn">${n}</span>`:'0','',`${l}: ${n} overdue, ${g.done} of ${g.total} reports in`)).join('')}</div>
+   <div class="card"><h2>Reports to chase now</h2><p class="muted small">Overdue reports for each current child.</p>${chase.map(([l,n,g])=>hbar(esc(l),n,chMax,String(n),'',`${l}: ${n} overdue, ${g.done} of ${g.total} reports in`)).join('')}</div>
   </div>
   <div class="card" style="margin-top:14px"><h2>How long EHC plans took</h2><p class="muted small">Weeks from asking the council to the final plan. The line is the 20-week legal deadline.</p>
-   ${ws.sort((a,b)=>b.c.left.localeCompare(a.c.left)).map(({c,w})=>hbar(`<a href="#child-${esc(c.id)}">${esc(c.label)}</a>`,w,wMax,`${w} wks${w>20?' <span class="warn">late</span>':''}`,`<b class="target" style="left:${20/wMax*100}%"></b>`,`${c.label}: ${w} weeks (left ${fmt(c.left)})`)).join('')||'<p class="muted">No EHC plans finished yet.</p>'}</div>
+   ${ws.sort((a,b)=>b.c.left.localeCompare(a.c.left)).map(({c,w})=>hbar(`<a href="#child-${esc(c.id)}">${esc(c.label)}</a>`,w,wMax,`${w} wks${w>20?' · late':''}`,`<b class="target" style="left:${20/wMax*100}%"></b>`,`${c.label}: ${w} weeks (left ${fmt(c.left)})`)).join('')||'<p class="muted">No EHC plans finished yet.</p>'}</div>
   <div class="card" style="margin-top:14px"><h2>Assessors</h2><p class="muted small">Ranked by how many of their children went on to get the support they needed. Outcomes depend on many things – use this as a guide, not a judgement of the person.</p>
    ${table(rated)}${later.length?`<details style="margin-top:12px"><summary class="small" style="cursor:pointer">${later.length} more not rated yet (none of their children have left)</summary>${table(later)}</details>`:''}</div>`}
 function usedCount(id){return DB.children.filter(c=>c.requests.some(r=>r.specialistId===id)).length}
