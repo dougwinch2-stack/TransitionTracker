@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Transition Tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
@@ -58,7 +58,7 @@ a.card{display:block;color:inherit;text-decoration:none}a.card:hover{border-colo
 .seg button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .req{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;padding:14px 6px;border-top:1px solid var(--line);cursor:pointer}
 .req:hover{background:var(--hover)}
-.req .who{flex:1 1 230px}.req .who b{display:block;line-height:1.3}.req .who span{font-size:14px;color:var(--muted)}
+.req .who b{display:block;line-height:1.3}
 .req .st{flex:1 1 220px;font-size:15px}.req .acts{display:flex;gap:6px;flex-wrap:wrap}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(470px,100%);background:var(--card);z-index:21;padding:20px 20px 40px;overflow:auto;box-shadow:-10px 0 30px rgba(0,0,0,.15)}
@@ -92,6 +92,22 @@ a.card{display:block;color:inherit;text-decoration:none}a.card:hover{border-colo
 .hb-t{position:relative;height:12px}.hb-t i{display:block;height:100%;background:var(--brand);border-radius:0 4px 4px 0}
 .hb-t .target{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--ink)}
 .hb-v{white-space:nowrap;text-align:right;min-width:4.5em}.scroll{overflow-x:auto}
+.req{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:13px 6px}
+.req .who{flex:none}.req .st{font-size:15px;margin-top:2px}.chev{font-size:26px;color:var(--muted);line-height:1}
+.bigacts{display:grid;gap:10px;margin:14px 0 20px}.bigacts .btn{width:100%;min-height:52px;font-size:17px}
+details.more{border-top:1px solid var(--line);padding-top:12px}details.more summary{cursor:pointer;color:var(--brand);padding:6px 0 12px;font-size:16px}
+@media(max-width:700px){
+ header{position:static}.bar{padding:10px 14px 2px}#sync{padding:0 14px 8px}
+ nav{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+ nav a{text-align:center;font-size:13px;padding:10px 2px;border-radius:8px}
+ main{padding:14px 12px 100px}h1{font-size:26px}
+ .panel{border-left:0;border-right:0;border-radius:0;margin:0 -12px;padding:12px}
+ .tabs{margin-top:14px}.tab{padding:12px 12px;font-size:16px}
+ .drawer{top:auto;max-height:92vh;border-radius:18px 18px 0 0;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+ .card{padding:16px}
+ #toast{bottom:84px}
+ .seg button{padding:6px 11px;font-size:14px;min-height:38px}
+}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:11px 18px;border-radius:10px;font-size:15px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -157,7 +173,7 @@ function statusOf(r){const t=today();
 const GROUP_OF={overdue:'todo',due:'todo',notcontacted:'todo',awaiting:'waiting',challenged:'waiting',received:'done'};
 const ORDER={overdue:0,due:1,notcontacted:2,challenged:3,awaiting:4,received:5};
 function statusLine(r){const s=statusOf(r),t=today();return{
-  overdue:`<span class="warn">Overdue by ${daysBetween(r.followUp,t)} days – chase</span>`,
+  overdue:`<span class="warn">${daysBetween(r.followUp,t)} days late – chase</span>`,
   due:`Follow up by ${fmtDay(r.followUp)}`,
   notcontacted:`<span class="muted">Not asked yet</span>`,
   awaiting:`<span class="muted">Asked ${fmt(r.contacted)} – waiting</span>`,
@@ -362,20 +378,20 @@ function viewHome(){const cur=DB.children.filter(c=>!isPast(c)),past=DB.children
   <div class="grid" style="margin-top:4px">${cur.map(childCard).join('')}
     <button class="card" data-act="addChild" style="font:inherit;font-size:17px;color:var(--brand);cursor:pointer;border-style:dashed;min-height:140px">+ Add a child</button></div>`}
 function reqActs(c,r){const s=statusOf(r);const A=(act,l,cls='')=>`<button class="btn sm ${cls}" data-act="${act}" data-c="${esc(c.id)}" data-r="${esc(r.id)}">${l}</button>`;
-  if(s==='notcontacted')return A('qAsk',"I've asked",'primary');
-  if(s==='received')return A('qChallenge','Challenge','link');
-  if(s==='challenged')return A('qChase',"I've chased")+A('qRevised','New version arrived','primary');
-  return A('qChase',"I've chased")+A('qReceived','Report arrived','primary')}
+  if(s==='notcontacted')return A('qAsk',"I've asked for the report",'primary');
+  if(s==='received')return A('qChallenge','Challenge this report');
+  if(s==='challenged')return A('qRevised','New version arrived','primary')+A('qChase',"I've chased them");
+  return A('qReceived','Report arrived','primary')+A('qChase',"I've chased them")}
 function viewReports(c){const g=groups(c);
   const segs=[['todo','To do',g.todo],['waiting','Waiting',g.waiting],['done','Done',g.done],['all','All',g.total]]
     .map(([k,l,n])=>`<button class="${ui.group===k?'on':''}" data-act="group" data-g="${k}">${l} (${n})</button>`).join('');
   let rs=c.requests.filter(r=>ui.group==='all'||GROUP_OF[statusOf(r)]===ui.group);
   rs.sort((a,b)=>ORDER[statusOf(a)]-ORDER[statusOf(b)]||(a.followUp||'9').localeCompare(b.followUp||'9'));
   return `<div class="seg">${segs}</div>
-  <div class="row" style="margin-bottom:6px">${c.requests.length>8?`<input id="reqSearch" type="search" placeholder="Find a specialist" value="${esc(ui.q)}" style="max-width:280px" aria-label="Find a specialist">`:''}<span class="spacer"></span><button class="btn" data-act="openAdd">+ Add someone</button></div>
+  <div class="row" style="margin-bottom:6px;flex-wrap:nowrap">${c.requests.length>8?`<input id="reqSearch" type="search" placeholder="Find…" value="${esc(ui.q)}" style="max-width:280px;flex:1" aria-label="Find a specialist">`:''}<span class="spacer"></span><button class="btn" data-act="openAdd">+ Add</button></div>
   <div id="reqList">${rs.map(r=>{const sp=spec(r.specialistId)||{role:'Unknown',service:''};
     return `<div class="req" tabindex="0" data-act="openReq" data-c="${esc(c.id)}" data-r="${esc(r.id)}" data-hay="${esc((sp.role+' '+sp.service+' '+r.contact).toLowerCase())}">
-    <div class="who"><b>${esc(sp.role)}</b><span>${esc(r.contact||sp.service)}</span></div><div class="st">${statusLine(r)}</div><div class="acts">${reqActs(c,r)}</div></div>`}).join('')
+    <div class="who"><b>${esc(sp.role)}</b><div class="st">${statusLine(r)}</div></div><span class="chev" aria-hidden="true">›</span></div>`}).join('')
     ||`<div class="empty">${ui.group==='todo'?'Nothing to do here right now.':'Nothing here.'}</div>`}</div>`}
 function viewNeeds(c){const sug=suggestLevel(c);const sg=suggestions(c);const onList=new Set(c.requests.map(r=>r.specialistId));const toAdd=sg.filter(x=>!onList.has(x.s.id));
   const areas=Object.entries(AREAS).map(([k,name])=>`<div class="area"><h3>${esc(name)}</h3><div class="checks">${NEEDS.filter(n=>n[0]===k).map(n=>`<label><input type="checkbox" data-need="${n[1]}" ${c.needs.includes(n[1])?'checked':''}><span>${esc(n[2])}</span></label>`).join('')}</div></div>`).join('');
@@ -468,13 +484,14 @@ function viewSettings(){const c=ghCfg()||{owner:'',repo:'',branch:'main',path:'d
 function drawerReq(d){const c=child(d.c),r=findReq(d.c,d.r);if(!r)return '';const sp=spec(r.specialistId)||{role:'Unknown',service:''};
   return `<div class="row"><h2 style="margin:0">${esc(sp.role)}</h2><span class="spacer"></span><button class="btn link" data-act="close">Close</button></div>
   <p class="muted small">${esc(c.label)} · ${esc(sp.service)}</p>
-  <p>${statusLine(r)}</p><div class="row" style="margin-bottom:18px">${reqActs(c,r)}</div>
+  <p style="font-size:18px">${statusLine(r)}</p><div class="bigacts">${reqActs(c,r)}</div>
+  <details class="more"><summary>Dates, contact and history</summary>
   <label class="f">Contact name<input data-bind="contact" value="${esc(r.contact)}"></label>
   <label class="f">Email or phone<input data-bind="email" value="${esc(r.email)}"></label>
   <div class="two">${Object.entries(DATE_FIELDS).map(([f,l])=>`<label class="f">${l}<input type="date" data-bind="${f}" value="${esc(r[f])}"></label>`).join('')}</div>
   <label class="f">Notes<textarea data-bind="notes">${esc(r.notes)}</textarea></label>
   <h3>What's happened</h3><div class="log">${r.log.slice().reverse().map(e=>`<div><em>${fmt(e.d)}</em>${esc(e.t)}</div>`).join('')||'<div class="muted">Nothing yet</div>'}</div>
-  <div style="margin-top:24px">${armBtn('delReq','Remove from '+c.label,'danger')}</div>`}
+  <div style="margin-top:24px">${armBtn('delReq','Remove from '+c.label,'danger')}</div></details>`}
 function drawerChild(d){const c=child(d.c);if(!c)return '';const F=(f,l,type='text')=>`<label class="f">${l}<input type="${type}" data-cbind="${f}" value="${esc(c[f])}"></label>`;
   return `<div class="row"><h2 style="margin:0">Edit ${esc(c.label)}</h2><span class="spacer"></span><button class="btn link" data-act="close">Done</button></div><div style="height:12px"></div>
   ${F('label','Name on card')}${F('room','Room')}${F('keyWorker','Key person')}${F('startSchool','Starts school','date')}${F('diagnosis','Diagnosis (if any)')}
@@ -513,7 +530,7 @@ const quick={
   qChallenge:r=>{r.challenged=today();r.revised='';r.followUp=addDays(today(),FOLLOW_UP_DAYS);logR(r,'Challenged');return 'Challenged – follow up by '+fmtDay(r.followUp)},
   qRevised:r=>{r.revised=today();logR(r,'New version arrived');return 'New version marked as in'}};
 function act(a,ds){
-  if(quick[a]){const r=findReq(ds.c,ds.r);if(r){toast(quick[a](r));save();render()}return}
+  if(quick[a]){const r=findReq(ds.c,ds.r);if(r){toast(quick[a](r));ui.drawer=null;save();render()}return}
   switch(a){
   case 'openReq':ui.drawer={type:'req',c:ds.c,r:ds.r};ui.armed=null;break;
   case 'openChild':ui.drawer={type:'child',c:ui.childId};ui.armed=null;break;
