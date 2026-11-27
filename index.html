@@ -106,7 +106,7 @@ a.card{display:block;color:inherit;text-decoration:none}a.card:hover{border-colo
 <script>
 {
 /* ---------- helpers ---------- */
-const LS_DATA='tt.data.v3', LS_GH='tt.github.v1';
+const LS_DATA='tt.data.v4', LS_GH='tt.github.v1';
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -133,6 +133,9 @@ const LEVELS={initial:['Initial','Support in nursery. Observe, talk with parents
   statutory:['EHC needs assessment','Needs are complex or across several areas – ask the council to assess.']};
 const EHC_STAGES=['Not requested yet','Requested – waiting for council decision','Agreed – gathering advice','Draft plan – family commenting','Final plan issued','Council said no'];
 const FUNDING=['SENIF','DAF','EYPP','WaCIF','HNF top-up'];
+const OUTCOMES={success:['✓','Got the support they needed','ok'],partial:['~','Partly got the support they needed',''],not:['✗',"Didn't get the support they needed",'warn'],moved:['→','Moved away','muted']};
+const isPast=c=>!!c.left;
+const planWeeks=c=>c.ehcnaDate&&c.planDate?Math.round(daysBetween(c.ehcnaDate,c.planDate)/7):null;
 function suggestLevel(c){const n=c.needs||[];const areas=new Set(n.map(x=>NEED[x]?.[0]));
   if(!n.length)return['initial','No needs ticked yet'];
   if(n.includes('gdd')||n.includes('medical')||(areas.size>=2&&n.length>=4))return['statutory',`${n.length} needs across ${areas.size} area${areas.size>1?'s':''}`];
@@ -223,13 +226,29 @@ function seed(){
     diagnosis:x.diagnosis||'',level:x.level,needs:x.needs,ehcStage:x.ehcStage||EHC_STAGES[0],ehcnaDate:x.ehcna==null?'':addDays(t,-x.ehcna),funding:x.funding||[],
     requests:roles.map((r,i)=>mk(typeof r==='number'?r:idx(r),kinds[i]||'notcontacted')),notes:notes()}};
   const skip=[idx('Developmental'),idx('Short Breaks')];const all32=SPEC_SEED.map((_,i)=>i).filter(i=>!skip.includes(i));
-  return{version:3,updated:new Date().toISOString(),specialists,children:[
+  return{version:4,updated:new Date().toISOString(),specialists,children:[
     child(1,'Rainbows room',{level:'statutory',needs:['gdd','speech','understanding','movement','finemotor','selfcare','feeding','medical'],diagnosis:'Global developmental delay',ehcStage:EHC_STAGES[2],ehcna:63,funding:['SENIF','DAF']},all32,{received:9,challenged:3,overdue:6,due:3,awaiting:6,notcontacted:5}),
     child(2,'Rainbows room',{level:'targeted',needs:['speech','understanding'],funding:['SENIF']},['Speech','Health Visitor','Parent'],{received:1,overdue:1,awaiting:1}),
     child(3,'Sunflowers room',{level:'statutory',needs:['social','speech','sensory','emotions','attention'],diagnosis:'On the autism assessment pathway',ehcStage:EHC_STAGES[1],ehcna:24,funding:['SENIF','EYPP']},['Parent','Nursery','Speech','Occupational','Educational','Community Paed','Neurodevelopmental','Social Worker','Inclusion Partner','Health Visitor'],{received:2,overdue:3,due:1,awaiting:2,notcontacted:2}),
     child(4,'Sunflowers room',{level:'statutory',needs:['movement','finemotor','selfcare','medical','learning'],diagnosis:'Cerebral palsy',ehcStage:EHC_STAGES[3],ehcna:118,funding:['SENIF','DAF']},['Parent','Nursery','Physio','Occupational','Community Paed',"Community Children's",'Educational','Social Worker','SEND Caseworker'],{received:7,challenged:1,awaiting:1}),
     child(5,'Acorns room',{level:'targeted',needs:['hearing','speech'],diagnosis:'Hearing loss',funding:['DAF']},['Audiologist','Teacher of the Deaf','Speech','Parent'],{notcontacted:2,awaiting:1,received:1}),
-    child(6,'Acorns room',{level:'initial',needs:['speech']},['Health Visitor','Parent'],{notcontacted:1,awaiting:1})]}}
+    child(6,'Acorns room',{level:'initial',needs:['speech']},['Health Visitor','Parent'],{notcontacted:1,awaiting:1}),
+    ...PAST.map((p,i)=>past(7+i,p))]}
+  function past(n,p){const base=p.ehcna||addDays(p.left,-200);
+    const reqs=p.roles.map(nm=>{const si=idx(nm),sp=specialists[si];const c=addDays(base,ri(0,20)),rc=addDays(c,ri(12,45));
+      return{id:uid(),specialistId:sp.id,contact:NAMES[si]+' · '+sp.service,email:'',contacted:c,followUp:addDays(c,FOLLOW_UP_DAYS),received:rc,challenged:'',revised:'',notes:'',log:[{d:c,t:'Asked for report'},{d:rc,t:'Report arrived'}]}});
+    return{id:'c'+n,label:'Child'+n,room:p.room,keyWorker:'',startSchool:addDays(p.left,45),diagnosis:p.diagnosis||'',level:p.level,needs:p.needs,
+      ehcStage:p.stage||EHC_STAGES[0],ehcnaDate:p.ehcna||'',planDate:p.plan||'',funding:p.funding||[],requests:reqs,
+      notes:[{id:uid(),type:'mine',date:p.left,text:p.note}],left:p.left,outcome:p.outcome,placement:p.placement,outcomeNote:p.note}}}
+const PAST=[
+ {room:'Rainbows room',left:'2026-07-17',outcome:'success',level:'statutory',needs:['speech','social','sensory'],stage:'Final plan issued',ehcna:'2025-11-03',plan:'2026-03-20',funding:['SENIF'],placement:'Mainstream Reception with an EHC plan (15 hours a week support)',roles:['Parent','Nursery','Speech','Occupational','Educational','Community Paed','Social Worker'],note:'Plan issued on time. Transition visits in June went well; school SENCO came to the final review.'},
+ {room:'Sunflowers room',left:'2026-07-17',outcome:'success',level:'targeted',needs:['speech'],placement:'Mainstream Reception – SEN Support',roles:['Speech','Health Visitor','Parent'],note:'SALT programme handed to the school SENCO. No EHC plan needed.'},
+ {room:'Rainbows room',left:'2026-07-17',outcome:'partial',level:'statutory',needs:['gdd','learning','movement','selfcare'],stage:'Final plan issued',ehcna:'2025-10-06',plan:'2026-04-06',funding:['SENIF','DAF'],placement:'Mainstream school with a resourced provision (ARP) place',roles:['Parent','Nursery','Educational','Community Paed','Physio','Occupational','Social Worker'],note:'Plan issued 6 weeks late. Support section was vague at first – challenged and amended before September.'},
+ {room:'Sunflowers room',left:'2026-07-17',outcome:'not',level:'statutory',needs:['emotions','attention'],stage:'Council said no',ehcna:'2026-01-12',funding:['SENIF'],placement:'Mainstream Reception – SEN Support',roles:['Parent','Nursery','Educational','Community Paed'],note:'Council refused to assess. Parents decided not to appeal. School plans to reapply in Year 1.'},
+ {room:'Rainbows room',left:'2025-07-18',outcome:'success',level:'statutory',needs:['gdd','medical','feeding','movement','speech'],stage:'Final plan issued',ehcna:'2024-10-14',plan:'2025-03-10',funding:['SENIF','DAF'],placement:'Special school (complex needs)',roles:['Parent','Nursery','Educational','Community Paed','Specialist Feeding','Physio','Speech',"Community Children's",'Social Worker'],note:'Refused at first. Parents appealed with SENDIASS help and the council agreed to assess before tribunal.'},
+ {room:'Acorns room',left:'2025-12-19',outcome:'moved',level:'targeted',needs:['speech','understanding'],placement:'Moved out of the area',roles:['Speech','Parent'],note:'Family moved. Records sent to the new nursery with parental consent.'},
+ {room:'Sunflowers room',left:'2025-07-18',outcome:'success',level:'statutory',needs:['hearing','speech'],stage:'Final plan issued',ehcna:'2024-11-04',plan:'2025-03-17',funding:['DAF'],placement:'Mainstream school with a hearing support base',roles:['Parent','Nursery','Audiologist','Teacher of the Deaf','Speech','Educational','Community Paed','Social Worker'],note:'Smooth process. Teacher of the Deaf visited nursery twice before transition.'},
+ {room:'Rainbows room',left:'2025-07-18',outcome:'partial',level:'targeted',needs:['sensory','movement'],funding:['SENIF'],placement:'Mainstream Reception – SEN Support',roles:['Occupational','Physio','Parent'],note:'OT report arrived after the child had started school, so school began without it.'}];
 const NOTE_TYPES={teacher:'Teacher',mine:'Me',parent:'Parent',assessment:'Assessment'};
 const DATE_FIELDS={contacted:'Asked for report',followUp:'Follow up by',received:'Report arrived',challenged:'Challenged',revised:'New version arrived'};
 
@@ -261,7 +280,7 @@ function save(){DB.updated=new Date().toISOString();lsSet(LS_DATA,JSON.stringify
 async function pushGH(){if(saving){pending=true;return}saving=true;setSync('saving');
   try{await GH.save(DB);setSync('saved')}catch(e){setSync('error',e.message)}saving=false;if(pending){pending=false;pushGH()}}
 function norm(d){(d.specialists||[]).forEach(s=>{s.group=s.group||'Other';s.assesses=s.assesses||[];s.priority=s.priority||3});
-  (d.children||[]).forEach(c=>{c.needs=c.needs||[];c.level=c.level||'initial';c.funding=c.funding||[];c.ehcStage=c.ehcStage||EHC_STAGES[0];c.ehcnaDate=c.ehcnaDate||'';c.diagnosis=c.diagnosis||'';c.requests=c.requests||[];c.notes=c.notes||[]});return d}
+  (d.children||[]).forEach(c=>{c.needs=c.needs||[];c.level=c.level||'initial';c.funding=c.funding||[];c.ehcStage=c.ehcStage||EHC_STAGES[0];c.ehcnaDate=c.ehcnaDate||'';c.diagnosis=c.diagnosis||'';c.requests=c.requests||[];c.notes=c.notes||[];c.left=c.left||'';c.outcome=c.outcome||'';c.placement=c.placement||'';c.outcomeNote=c.outcomeNote||'';c.planDate=c.planDate||''});return d}
 function localOrSeed(){try{const d=JSON.parse(lsGet(LS_DATA)||'null');if(d&&Array.isArray(d.children))return norm(d)}catch(e){}return seed()}
 async function boot(){
   if(ghOn()){setSync('loading');try{const d=await GH.load();if(d&&Array.isArray(d.children)){DB=norm(d);lsSet(LS_DATA,JSON.stringify(DB));setSync(ghCanWrite()?'saved':'readonly')}
@@ -271,7 +290,7 @@ async function boot(){
   render()}
 
 /* ---------- state + lookups ---------- */
-const ui={route:'home',childId:null,tab:'reports',group:'todo',q:'',noteFilter:'all',drawer:null,armed:null,gq:'',gsec:''};
+const ui={homeView:'current',pastFilter:'all',route:'home',childId:null,tab:'reports',group:'todo',q:'',noteFilter:'all',drawer:null,armed:null,gq:'',gsec:''};
 const child=id=>DB.children.find(c=>c.id===id);
 const spec=id=>DB.specialists.find(s=>s.id===id);
 const specByName=n=>DB.specialists.find(s=>s.role.startsWith(n));
@@ -310,13 +329,29 @@ function nextAction(c){const rs=c.requests.map(r=>({r,s:statusOf(r),sp:spec(r.sp
   if(!rs.length)return '<span class="muted">Nobody asked yet – see Needs</span>';
   if(rs.every(x=>x.s==='received'))return '<span class="ok">✓ All reports in</span>';
   return '<span class="muted">Waiting – nothing to do yet</span>'}
-function viewHome(){let overdue=0;DB.children.forEach(c=>overdue+=groups(c).overdue);
-  return `<h1>Children</h1><p class="muted">${overdue?`<span class="warn">${overdue} report${overdue>1?'s':''} to chase</span> across ${DB.children.length} children.`:`${DB.children.length} children. Nothing overdue.`}</p>
-  <div class="grid">${DB.children.map(c=>{const g=groups(c);const lvl=c.level==='statutory'?ehcLine(c):LEVELS[c.level][0]+' support';
-    return `<a class="card" href="#child-${esc(c.id)}"><div class="name">${esc(c.label)}</div><div class="muted small">${esc(c.room)}</div>
+function childCard(c){const g=groups(c);
+  if(isPast(c)){const o=OUTCOMES[c.outcome]||['','No outcome recorded','muted'];const w=planWeeks(c);
+    return `<a class="card" href="#child-${esc(c.id)}"><div class="name">${esc(c.label)}</div><div class="muted small">Left ${fmt(c.left)} · ${esc(c.room)}</div>
+    <div class="small" style="margin-top:10px"><span class="${o[2]}"><b>${o[0]} ${esc(o[1])}</b></span></div>
+    <div class="small" style="margin-top:4px">${esc(c.placement)}</div>
+    ${w?`<div class="next">EHC plan took ${w} weeks${w>20?' <span class="warn">(late)</span>':''}</div>`:''}</a>`}
+  const lvl=c.level==='statutory'?ehcLine(c):LEVELS[c.level][0]+' support';
+  return `<a class="card" href="#child-${esc(c.id)}"><div class="name">${esc(c.label)}</div><div class="muted small">${esc(c.room)}</div>
     <div class="small" style="margin-top:6px">${esc(lvl)}</div>
     ${g.total?`<div class="prog"><i style="width:${g.done/g.total*100}%"></i></div><div class="small">${g.done} of ${g.total} reports in</div>`:''}
-    <div class="next">${nextAction(c)}</div></a>`}).join('')}
+    <div class="next">${nextAction(c)}</div></a>`}
+function viewHome(){const cur=DB.children.filter(c=>!isPast(c)),past=DB.children.filter(isPast);
+  const seg=`<div class="seg" style="margin-top:12px"><button class="${ui.homeView==='current'?'on':''}" data-act="homeView" data-v="current">Current (${cur.length})</button><button class="${ui.homeView==='past'?'on':''}" data-act="homeView" data-v="past">Past children (${past.length})</button></div>`;
+  if(ui.homeView==='past'){const cnt=k=>past.filter(c=>c.outcome===k).length;const ws=past.map(planWeeks).filter(Boolean);
+    const f=ui.pastFilter;const list=past.filter(c=>f==='all'||c.outcome===f).sort((a,b)=>b.left.localeCompare(a.left));
+    return `<h1>Children</h1>${seg}
+    <div class="box small"><b>${past.length} children have left.</b> ${cnt('success')} got the support they needed, ${cnt('partial')} partly, ${cnt('not')} didn't${cnt('moved')?`, ${cnt('moved')} moved away`:''}.
+    ${ws.length?`EHC plans took ${Math.round(ws.reduce((a,b)=>a+b,0)/ws.length)} weeks on average (the target is 20); ${ws.filter(w=>w>20).length} of ${ws.length} were late.`:''}</div>
+    <div class="seg" style="margin-top:14px">${[['all','All'],['success','Got support'],['partial','Partly'],['not',"Didn't"],['moved','Moved']].map(([k,l])=>`<button class="${f===k?'on':''}" data-act="pastFilter" data-f="${k}">${l}</button>`).join('')}</div>
+    <div class="grid" style="margin-top:4px">${list.map(childCard).join('')||'<div class="empty">None.</div>'}</div>`}
+  let overdue=0;cur.forEach(c=>overdue+=groups(c).overdue);
+  return `<h1>Children</h1><p class="muted">${overdue?`<span class="warn">${overdue} report${overdue>1?'s':''} to chase</span> across ${cur.length} children.`:`${cur.length} children. Nothing overdue.`}</p>${seg}
+  <div class="grid" style="margin-top:4px">${cur.map(childCard).join('')}
     <button class="card" data-act="addChild" style="font:inherit;font-size:17px;color:var(--brand);cursor:pointer;border-style:dashed;min-height:140px">+ Add a child</button></div>`}
 function reqActs(c,r){const s=statusOf(r);const A=(act,l,cls='')=>`<button class="btn sm ${cls}" data-act="${act}" data-c="${esc(c.id)}" data-r="${esc(r.id)}">${l}</button>`;
   if(s==='notcontacted')return A('qAsk',"I've asked",'primary');
@@ -348,15 +383,17 @@ function viewNotes(c){const f=ui.noteFilter;const ns=c.notes.filter(n=>f==='all'
   <div class="seg">${[['all','All'],...Object.entries(NOTE_TYPES)].map(([k,l])=>`<button class="${f===k?'on':''}" data-act="noteFilter" data-f="${k}">${l}</button>`).join('')}</div>
   ${ns.map(n=>`<div class="note"><div class="meta"><b>${fmt(n.date)}</b><span>${esc(NOTE_TYPES[n.type]||n.type)}</span><span class="spacer"></span>${armBtn('delNote:'+n.id,'Delete','sm link danger')}</div><p>${esc(n.text)}</p></div>`).join('')||'<div class="empty">No notes yet.</div>'}`}
 function armBtn(key,label,cls=''){const on=ui.armed===key;return `<button class="btn ${cls} ${on?'arm':''}" data-act="arm" data-key="${esc(key)}">${on?'Tap again to confirm':label}</button>`}
+function pastBox(c){const o=OUTCOMES[c.outcome]||['','No outcome recorded yet','muted'];const w=planWeeks(c);
+  return `<div class="box"><b class="${o[2]}">${o[0]} ${esc(o[1])}</b><div class="small" style="margin-top:4px">Left ${fmt(c.left)}${c.placement?' · '+esc(c.placement):''}${w?` · EHC plan took ${w} weeks`:''}</div>${c.outcomeNote?`<p class="small" style="margin:6px 0 0">${esc(c.outcomeNote)}</p>`:''}</div>`}
 function viewChild(id){const c=child(id);if(!c)return '<div class="empty">Child not found. <a href="#">Back to children</a></div>';const g=groups(c);
   const tabs=[['needs','Needs'],['reports',`Reports (${g.total})`],['notes',`Notes (${c.notes.length})`]].map(([t,l])=>`<button class="tab ${ui.tab===t?'on':''}" data-act="tab" data-t="${t}">${l}</button>`).join('');
   const lvl=c.level==='statutory'?ehcLine(c):LEVELS[c.level][0]+' support';
-  return `<a href="#" class="small">← All children</a>
+  return `<a href="#" class="small" data-act="backHome" data-v="${isPast(c)?'past':'current'}">← ${isPast(c)?'Past children':'All children'}</a>
    <div class="row" style="margin-top:8px;align-items:flex-start"><div><h1>${esc(c.label)}</h1>
    <div class="muted">${[c.room,c.keyWorker,c.startSchool?'starts school '+fmt(c.startSchool):''].filter(Boolean).map(esc).join(' · ')}</div>
    <div style="margin-top:6px">${esc(c.level==='statutory'&&ehcDetail(c)?'EHC needs assessment':lvl)}${c.diagnosis?` · <span class="muted">${esc(c.diagnosis)}</span>`:''}</div></div>
    <span class="spacer"></span><button class="btn" data-act="openChild">Edit details</button></div>
-   ${ui.tab!=='needs'?ehcDetail(c):''}
+   ${isPast(c)?pastBox(c):ui.tab!=='needs'?ehcDetail(c):''}
    <div class="tabs" role="tablist">${tabs}</div>
    <div class="panel">${ui.tab==='needs'?viewNeeds(c):ui.tab==='notes'?viewNotes(c):viewReports(c)}</div>`}
 function viewSpecialists(){const used=id=>DB.children.reduce((n,c)=>n+c.requests.filter(r=>r.specialistId===id).length,0);
@@ -402,6 +439,12 @@ function drawerChild(d){const c=child(d.c);if(!c)return '';const F=(f,l,type='te
   ${F('label','Name on card')}${F('room','Room')}${F('keyWorker','Key person')}${F('startSchool','Starts school','date')}${F('diagnosis','Diagnosis (if any)')}
   ${c.level==='statutory'?`<label class="f">EHC needs assessment<select data-cbind="ehcStage">${EHC_STAGES.map(s=>`<option ${s===c.ehcStage?'selected':''}>${esc(s)}</option>`).join('')}</select></label>${F('ehcnaDate','Date the assessment was requested','date')}`:''}
   <div style="font-size:14px;color:var(--muted);margin-bottom:14px">Funding applied for or in place<div class="checks">${FUNDING.map(f=>`<label><input type="checkbox" data-fund="${f}" ${c.funding.includes(f)?'checked':''}><span style="color:var(--ink)">${f}</span></label>`).join('')}</div></div>
+  <h3 style="margin-top:24px">When ${esc(c.label)} leaves</h3><p class="small muted">Fill this in when they leave nursery – they'll move to Past children.</p>
+  ${F('left','Left nursery on','date')}
+  <label class="f">How did it go?<select data-cbind="outcome"><option value="">Choose…</option>${Object.entries(OUTCOMES).map(([k,v])=>`<option value="${k}" ${c.outcome===k?'selected':''}>${esc(v[1])}</option>`).join('')}</select></label>
+  ${F('placement','Where did they go? (school / setting)')}
+  ${c.level==='statutory'?F('planDate','Date the final EHC plan was issued','date'):''}
+  <label class="f">What happened / lessons learned<textarea data-cbind="outcomeNote">${esc(c.outcomeNote)}</textarea></label>
   <div style="margin-top:20px">${armBtn('delChild','Delete this child','danger')}</div>`}
 function drawerAdd(d){const c=child(d.c);const have=new Set(c.requests.map(r=>r.specialistId));const avail=DB.specialists.filter(s=>!have.has(s.id));
   return `<div class="row"><h2 style="margin:0">Add someone</h2><span class="spacer"></span><button class="btn link" data-act="close">Cancel</button></div>
@@ -436,6 +479,8 @@ function act(a,ds){
   case 'openAdd':ui.drawer={type:'add',c:ui.childId};break;
   case 'close':ui.drawer=null;ui.armed=null;break;
   case 'tab':ui.tab=ds.t;break;
+  case 'homeView':ui.homeView=ds.v;break;
+  case 'pastFilter':ui.pastFilter=ds.f;break;
   case 'group':ui.group=ds.g;break;
   case 'noteFilter':ui.noteFilter=ds.f;break;
   case 'arm':{if(ui.armed!==ds.key){ui.armed=ds.key;render();setTimeout(()=>{if(ui.armed===ds.key){ui.armed=null;render()}},4000);return}ui.armed=null;doConfirmed(ds.key);return}
@@ -466,7 +511,7 @@ function doConfirmed(key){const[k,id]=key.split(':');
   else if(k==='reset'){DB=seed();toast('Demo data restored')}
   save();render()}
 
-document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.tagName==='A')return;e.preventDefault();act(el.dataset.act,el.dataset)});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;if(el.tagName==='A'){if(el.dataset.act==='backHome')ui.homeView=el.dataset.v;return}e.preventDefault();act(el.dataset.act,el.dataset)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.drawer){ui.drawer=null;render()}
   if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('req')){e.preventDefault();act('openReq',e.target.dataset)}});
 document.addEventListener('input',e=>{if(e.target.id==='reqSearch'){ui.q=e.target.value;filterRows()}if(e.target.id==='glSearch'){ui.gq=e.target.value;filterGlossary()}});
