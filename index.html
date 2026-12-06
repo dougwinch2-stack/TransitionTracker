@@ -144,7 +144,7 @@ details.fold{border-top:1px solid var(--line);margin-top:6px}details.fold summar
 <header>
   <div class="bar">
     <a class="logo" href="#">Transition Tracker</a>
-    <nav id="nav"><a href="#" data-r="home">Children</a><a href="#summary" data-r="summary">Summary</a><a href="#more" data-r="more">More</a></nav>
+    <nav id="nav"><a href="#" data-r="home">Children</a><a href="#more" data-r="more">More</a></nav>
   </div>
   <div id="sync">Loading…</div>
 </header>
@@ -443,19 +443,19 @@ function reviewDue(c){const p=planOf(c);if(!p.nextReview||isPast(c))return null;
 function needsChecks(c,area){return `<div class="checks">${NEEDS.filter(n=>n[0]===area).map(n=>`<label><input type="checkbox" data-need="${n[1]}" ${c.needs.includes(n[1])?'checked':''}><span>${esc(n[2])}</span></label>`).join('')}</div>`}
 function viewPlan(c){const p=planOf(c);const t=today();
   const aboutN=ABOUT.filter(([k])=>(p.about[k]||'').trim()).length;
-  const areasDone=PLAN_AREAS.filter(([k])=>{const a=p.assess[k]||{};return a.strengths||a.develop||c.needs.some(n=>NEED[n]&&NEED[n][0]===k)}).length;
+  const areasDone=PLAN_AREAS.filter(([k])=>{const a=p.assess[k]||{};return a.strengths||a.develop}).length;
   const last=lastReview(p);
   const due=p.nextReview?(p.nextReview<t?`<span class="red">Review overdue – was due ${fmt(p.nextReview)}</span>`:`Next review ${fmt(p.nextReview)}`):'No review date set';
   const rows=[['about',`About ${esc(c.label)} and family`,`${aboutN} of ${ABOUT.length} answered`],
-   ['assess','Assess – strengths and needs',`${areasDone} of 4 areas · ${c.needs.length} needs ticked`],
-   ['level','Level of support and who to ask',`${esc(LEVELS[c.level][0])} · ${c.requests.length} on the reports list`],
-   ['outcomes','Outcomes and support (Plan and Do)',`${p.outcomes.length} outcome${p.outcomes.length===1?'':'s'}`],
-   ['reviews','Reviews',last?`Last ${fmt(last.date)} (${esc(last.term)})`:'None yet'],
+   ['assess','Assess',`${areasDone} of 4 areas filled in`],
+   ['outcomes','Plan and do',`${p.outcomes.length} outcome${p.outcomes.length===1?'':'s'}`],
+   ['reviews','Review',last?`Last ${fmt(last.date)}`:'None yet'],
+   ['notes','Notes',`${c.notes.length} note${c.notes.length===1?'':'s'}`],
 ];
   const other=STYLE==='growing'?'termly':'growing';
   const cs=curStart(p);const title=STYLE==='termly'?`${p.nextReview?termOf(p.nextReview):cs?termOf(cs):'This term\'s'} One Plan`:'One Plan';
   const since=STYLE==='termly'?(cs?'from '+fmt(cs):'not started yet'):(p.start?`started ${fmt(p.start)} · ${p.reviews.length} review${p.reviews.length===1?'':'s'} so far`:'not started yet');
-  const bar=`<div class="stylebar">${STYLE_NAME[STYLE]} · <a href="${styleLink(other)}">see ${other==='termly'?'Version B':'Version A'}</a></div>`;
+  const bar='';
   if(STYLE==='termly'){const chips=`<div class="seg termchips">${p.terms.map(x=>`<button class="${ui.termView===x.id?'on':''}" data-act="termView" data-id="${esc(x.id)}">${esc(shortTerm(x.term))}</button>`).join('')}<button class="${!ui.termView?'on':''}" data-act="termView" data-id="">${esc(shortTerm(termOf(p.nextReview||cs)||'This term'))} (now)</button></div>`;
     const snap=ui.termView&&p.terms.find(x=>x.id===ui.termView);
     if(snap){const r=snap.review||{};return bar+chips+`<div class="termcard"><b>${esc(snap.term)} plan</b><div class="muted small">From ${fmt(snap.start)} · reviewed ${fmt(snap.date)} · this term is closed</div>
@@ -476,7 +476,7 @@ function drawerSec(d){const c=child(ui.childId);if(!c)return '';const p=planOf(c
   if(d.s==='about')return H(`About ${esc(c.label)} and family`)+`<p class="muted small">From chats with ${esc(c.label)} and the family, and what you've seen. Note who said it – only use "I" when quoting the child.</p>`+ABOUT.map(([k,l])=>TA('about.'+k,l,p.about[k])).join('');
   if(d.s==='assess')return H('Assess')+`<p class="muted small">What ${esc(c.label)} can do, what's hard, and how often. How often it happens is the evidence used for funding.</p>
     <label class="f">One Plan start date<input type="date" data-pbind="start" value="${esc(p.start)}"></label>`+PLAN_AREAS.map(([k,eyfs,broad,sub])=>{const a=p.assess[k]||{};
-    return `<div class="areabox"><h3 style="margin:0">${esc(eyfs)}</h3><p class="muted small" style="margin:2px 0 8px">${esc(broad)} – ${esc(sub)}</p>${needsChecks(c,k)}
+    return `<div class="areabox"><h3 style="margin:0">${esc(eyfs)}</h3><p class="muted small" style="margin:2px 0 8px">${esc(broad)} – ${esc(sub)}</p>
     ${TA(`assess.${k}.strengths`,'Strengths',a.strengths)}${TA(`assess.${k}.develop`,'What I need to develop',a.develop)}
     <div class="two"><label class="f">How often is it a difficulty?<select data-pbind="assess.${k}.severity"><option value="">Choose…</option>${SEVERITY.map(x=>`<option ${a.severity===x?'selected':''}>${x}</option>`).join('')}</select></label>
     <label class="f">Assessment used<input data-pbind="assess.${k}.tool" value="${esc(a.tool||'')}" placeholder="e.g. WellComm"></label></div></div>`}).join('');
@@ -505,6 +505,7 @@ function drawerSec(d){const c=child(ui.childId);if(!c)return '';const p=planOf(c
     ${rs.map(r=>`<div class="note"><div class="meta"><b>${fmt(r.date)}</b><span>${esc(r.term)}</span></div>
       ${p.outcomes.filter(o=>r.progress&&r.progress[o.id]).map(o=>`<div class="small"><b>${esc(PROGRESS[r.progress[o.id].status]||'')}</b> – ${esc(o.outcome)}</div>`).join('')}
       ${r.working?`<p class="small" style="margin-top:6px">Working: ${esc(r.working)}</p>`:''}${r.notWorking?`<p class="small">Not working: ${esc(r.notWorking)}</p>`:''}${r.changes?`<p class="small">Changes: ${esc(r.changes)}</p>`:''}</div>`).join('')}`}
+  if(d.s==='notes')return H('Notes')+viewNotes(c);
   if(d.s==='terms')return H('Past terms')+`<p class="muted small">A copy of the plan is kept each time a review is saved. Open one to view or print it as it was that term.</p><div class="list">${p.terms.slice().reverse().map(x=>`<a class="req" href="#plan-${esc(c.id)}~${esc(x.id)}" style="color:inherit;text-decoration:none"><div class="who"><b>${esc(x.term)} plan</b><div class="st muted">Reviewed ${fmt(x.date)} · ${x.outcomes.length} outcome${x.outcomes.length===1?'':'s'}</div></div><span class="chev">›</span></a>`).join('')||'<p class="muted" style="padding:12px 0;margin:0">None yet.</p>'}</div>`;
   if(d.s==='review'){const R=ui.rev;
     return H('Termly review')+`<p class="muted small">${esc(c.label)} · ${esc(termOf(R.date))}</p>
@@ -591,7 +592,7 @@ function viewReports(c){const sorted=c.requests.slice().sort((a,b)=>ORDER[status
   const nc=todo.filter(r=>statusOf(r)==='notcontacted').length;
   return `<div class="row" style="flex-wrap:nowrap"><h2 class="grp" style="margin:0">To do (${todo.length})</h2><span class="spacer"></span>${nc>1?`<button class="btn link sm" data-act="askAll">I've asked all ${nc}</button>`:''}</div>${todo.length?`<div id="reqList">${todo.map(row).join('')}</div>`:'<p class="muted" style="margin:4px 0 12px">Nothing to do right now.</p>'}
   ${fold('wait','Waiting for',wait)}${fold('done','Reports in',done)}
-  <button class="btn link" style="margin-top:8px;padding-left:0" data-act="openAdd">+ Add someone</button>`}
+  <div class="row" style="margin-top:8px;gap:4px 18px"><button class="btn link" style="padding-left:0" data-act="openAdd">+ Add someone</button><button class="btn link" data-act="openSec" data-s="level">Who should I ask?</button></div>`}
 function viewNeeds(c){const sug=suggestLevel(c);const sg=suggestions(c);const onList=new Set(c.requests.map(r=>r.specialistId));const toAdd=sg.filter(x=>!onList.has(x.s.id));
   const areas=Object.entries(AREAS).map(([k,name])=>`<div class="area"><h3>${esc(name)}</h3><div class="checks">${NEEDS.filter(n=>n[0]===k).map(n=>`<label><input type="checkbox" data-need="${n[1]}" ${c.needs.includes(n[1])?'checked':''}><span>${esc(n[2])}</span></label>`).join('')}</div></div>`).join('');
   const levels=Object.entries(LEVELS).map(([k,[t,d]])=>`<label class="level ${c.level===k?'on':''}"><input type="radio" name="level" data-level="${k}" ${c.level===k?'checked':''}><b>${t}${sug[0]===k?'<span class="tagS">Suggested</span>':''}</b><span>${d}</span></label>`).join('');
@@ -615,11 +616,11 @@ function viewNotes(c){const f=ui.noteFilter;const ns=c.notes.filter(n=>f==='all'
 function armBtn(key,label,cls=''){const on=ui.armed===key;return `<button class="btn ${cls} ${on?'arm':''}" data-act="arm" data-key="${esc(key)}">${on?'Tap again to confirm':label}</button>`}
 function pastBox(c){const o=OUTCOMES[c.outcome]||['','No outcome recorded yet','muted'];const w=planWeeks(c);
   return `<div class="box"><b class="${o[2]}">${o[0]} ${esc(o[1])}</b><div class="small" style="margin-top:4px">Left ${fmt(c.left)}${c.placement?' · '+esc(c.placement):''}${w?` · EHC plan took ${w} weeks`:''}</div>${c.outcomeNote?`<p class="small" style="margin:6px 0 0">${esc(c.outcomeNote)}</p>`:''}</div>`}
-function nextSteps(c){if(c.requests.length)return '';
+function nextSteps(c){return '';
   if(!c.needs.length)return `<div class="next-box"><b>Next step</b><p>Tick what ${esc(c.label)} finds hard, and the app will suggest who to ask.</p><button class="btn primary" data-act="openSec" data-s="assess">Start the assessment</button></div>`;
   return `<div class="next-box"><b>Next step</b><p>Choose who to ask for reports.</p><button class="btn primary" data-act="openSec" data-s="level">See suggestions</button></div>`}
 function viewChild(id){const c=child(id);if(!c)return '<div class="empty">Child not found. <a href="#">Back to children</a></div>';const g=groups(c);
-  const tabs=[['plan','One Plan'],['reports',`Reports (${g.total})`],['notes',`Notes (${c.notes.length})`]].map(([t,l])=>`<button class="tab ${ui.tab===t?'on':''}" data-act="tab" data-t="${t}">${l}</button>`).join('');
+  const tabs=[['plan','One Plan'],['reports',`Reports (${g.total})`]].map(([t,l])=>`<button class="tab ${ui.tab===t?'on':''}" data-act="tab" data-t="${t}">${l}</button>`).join('');
   const lvl=c.level==='statutory'?ehcLine(c):LEVELS[c.level][0]+' support';
   const k=c.level==='statutory'&&c.ehcnaDate&&![EHC_STAGES[0],EHC_STAGES[4],EHC_STAGES[5]].includes(c.ehcStage);
   const sub=isPast(c)?'':k?`${esc(ehcLine(c))} · final plan due ${fmt(addDays(c.ehcnaDate,140))}`:esc(c.level==='statutory'?ehcLine(c):LEVELS[c.level][0]+' support');
@@ -667,7 +668,7 @@ function viewSummary(){const cur=DB.children.filter(c=>!isPast(c)),past=DB.child
   <div class="card" style="margin-top:14px"><h2>Assessors</h2><p class="muted small">Ranked by how many of their children went on to get the support they needed. Outcomes depend on many things – use this as a guide, not a judgement of the person.</p>
    ${table(rated.slice(0,8))}${rated.length>8||later.length?`<details style="margin-top:12px"><summary class="small" style="cursor:pointer;color:var(--brand)">Show everyone else (${rated.length-8+later.length})</summary>${table([...rated.slice(8),...later])}</details>`:''}</div>`}
 function usedCount(id){return DB.children.filter(c=>c.requests.some(r=>r.specialistId===id)).length}
-function viewMore(){const it=[['specialists','Specialists','Everyone you ask for reports, and what they look at'],['guides','Guides','The Early Years SEND handbook and reference guide'],['glossary','Glossary','What all the terms and acronyms mean'],['settings','Settings','Saving online, backups and demo data']];
+function viewMore(){const it=[['summary','Summary','How past children got on, time to EHC plans, how long reports take'],['specialists','Specialists','Everyone you ask for reports, and what they look at'],['guides','Guides','The Early Years SEND handbook and reference guide'],['glossary','Glossary','What all the terms and acronyms mean'],['settings','Settings','Saving online, backups and demo data']];
   return `<h1>More</h1><div class="list" style="margin-top:12px">${it.map(([h,t,d])=>`<a class="req" href="#${h}" style="color:inherit;text-decoration:none"><div class="who"><b>${t}</b><div class="st muted">${d}</div></div><span class="chev">›</span></a>`).join('')}</div>`}
 function viewGuides(){const g=[['guides/Early_Years_SEND_Practitioner_Handbook.pdf','Practitioner handbook','79 pages · how to run the process: APDR, parents, multi-agency meetings, EHCP, transition, case studies and templates'],
   ['guides/Early_Years_SEND_Reference_Guide.pdf','Reference guide','14 pages · terms, services, funding and organisations (the Glossary is built from this)'],
@@ -697,6 +698,7 @@ function viewSettings(){const c=ghCfg()||{owner:'',repo:'',branch:'main',path:'d
    <label class="f">Branch<input id="ghBranch" value="${esc(c.branch||'main')}"></label><label class="f">File<input id="ghPath" value="${esc(c.path||'data.json')}"></label></div>
    <label class="f">Token (needed to save)<input id="ghToken" type="password" autocomplete="off" value="${esc(c.token||'')}" placeholder="github_pat_…"></label>
    <div class="row"><button class="btn primary" data-act="ghSave">Save and load</button><button class="btn" data-act="ghPush">Send this device's data</button><button class="btn link" data-act="ghOff">Stop using GitHub</button></div></div>
+  <div class="card" style="margin-top:14px"><h2>One Plan style</h2><p class="small muted">${STYLE_NAME[STYLE]}.</p><a class="btn" href="${location.pathname}?style=${STYLE==='growing'?'termly':'growing'}#settings" style="text-decoration:none;display:inline-block">Switch to ${STYLE_NAME[STYLE==='growing'?'termly':'growing']}</a></div>
   <div class="card" style="margin-top:14px"><h2>Data</h2><p class="small muted">Last change: ${esc(new Date(DB.updated).toLocaleString('en-GB'))}</p>
    <div class="row"><button class="btn" data-act="export">Download backup</button><button class="btn" data-act="copyJson">Copy backup</button><button class="btn" data-act="import">Restore backup…</button><span class="spacer"></span>${armBtn('reset','Reset demo data','danger')}</div></div>`}
 
@@ -719,6 +721,7 @@ function drawerReq(d){const c=child(d.c),r=findReq(d.c,d.r);if(!r)return '';cons
 function drawerChild(d){const c=child(d.c);if(!c)return '';const F=(f,l,type='text')=>`<label class="f">${l}<input type="${type}" data-cbind="${f}" value="${esc(c[f])}"></label>`;
   return `<div class="row"><h2 style="margin:0">Edit ${esc(c.label)}</h2><button class="x" data-act="close" aria-label="Close">×</button></div><div style="height:12px"></div>
   ${F('label','Name on card')}${F('room','Room')}${F('keyWorker','Key person')}${F('startSchool','Starts school','date')}${F('diagnosis','Diagnosis (if any)')}
+  <label class="f">Level of support<select data-cbind="level">${Object.entries(LEVELS).map(([k,[t]])=>`<option value="${k}" ${c.level===k?'selected':''}>${t}</option>`).join('')}</select></label>
   ${c.level==='statutory'?`<label class="f">EHC needs assessment<select data-cbind="ehcStage">${EHC_STAGES.map(s=>`<option ${s===c.ehcStage?'selected':''}>${esc(s)}</option>`).join('')}</select></label>${F('ehcnaDate','Date the assessment was requested','date')}`:''}
   <div style="font-size:14px;color:var(--muted);margin-bottom:14px">Funding applied for or in place<div class="checks">${FUNDING.map(f=>`<label><input type="checkbox" data-fund="${f}" ${c.funding.includes(f)?'checked':''}><span style="color:var(--ink)">${f}</span></label>`).join('')}</div></div>
   ${c.level==='statutory'?F('planDate','Date the final EHC plan was issued','date'):''}
@@ -733,7 +736,7 @@ function drawerSpec(d){const s=d.id?spec(d.id):null;const v=f=>s?esc(s[f]):'';co
   ${s?`<p class="muted small" style="margin-top:16px">On the list for ${u} child${u===1?'':'ren'}.</p>${u?'':`<div style="margin-top:8px">${armBtn('delSpec:'+s.id,'Delete this specialist','danger')}</div>`}`:`<div class="bigacts"><button class="btn primary" data-act="addSpec">Add specialist</button></div>`}`}
 function drawerWiz(){const w=ui.wiz;const head=(t)=>`<div class="row"><h2 style="margin:0">${t}</h2><button class="x" data-act="close" aria-label="Close">×</button></div><p class="steps">Step ${w.step} of 4</p>`;
   const nav=(next,label='Next')=>`<div class="bigacts">${next}${w.step>1?'<button class="btn link" data-act="wizBack">Back</button>':''}</div>`;
-  if(w.step===1)return head('Add a child')+`<label class="f">Name on card<input id="wLabel" value="${esc(w.label)}"></label><label class="f">Room<input id="wRoom" value="${esc(w.room)}" placeholder="e.g. Rainbows room"></label><label class="f">Starts school<input id="wStart" type="date" value="${esc(w.startSchool)}"></label>`+nav('<button class="btn primary" data-act="wizNext">Next</button>');
+  if(w.step===1)return `<div class="row"><h2 style="margin:0">Add a child</h2><button class="x" data-act="close" aria-label="Close">×</button></div><div style="height:12px"></div><label class="f">Name on card<input id="wLabel" value="${esc(w.label)}"></label><label class="f">Room<input id="wRoom" value="${esc(w.room)}" placeholder="e.g. Rainbows room"></label><label class="f">Starts school<input id="wStart" type="date" value="${esc(w.startSchool)}"></label><div class="bigacts"><button class="btn primary" data-act="wizQuick">Add child</button></div>`;
   if(w.step===2)return head(`What does ${esc(w.label)} find hard?`)+`<p class="muted small">Tick anything noticed. No diagnosis needed. You can change this later.</p>`+Object.entries(AREAS).map(([k,name])=>`<h3>${esc(name)}</h3><div class="checks">${NEEDS.filter(n=>n[0]===k).map(n=>`<label><input type="checkbox" data-wneed="${n[1]}" ${w.needs.includes(n[1])?'checked':''}><span>${esc(n[2])}</span></label>`).join('')}</div>`).join('')+nav('<button class="btn primary" data-act="wizNext">Next</button>');
   if(w.step===3){const sug=suggestLevel(w);return head('Level of support')+`<p class="muted small">Suggested from what you ticked (${esc(sug[1])}). You decide.</p>`+Object.entries(LEVELS).map(([k,[t,d]])=>`<button class="opt ${w.level===k?'on':''}" data-act="wizLevel" data-l="${k}"><b>${t}</b>${sug[0]===k?'<span class="tagS">Suggested</span>':''}<div class="small muted">${d}</div></button>`).join('')+nav('<button class="btn primary" data-act="wizNext">Next</button>')}
   const sg=suggestions(w);return head('Who to ask for reports')+`<p class="muted small">Ticked from what you chose. Untick anyone you don't need – you can add more later.</p><div class="checks">${sg.map(x=>`<label><input type="checkbox" name="wPick" value="${esc(x.s.id)}" ${w.picks.includes(x.s.id)?'checked':''}><span><b>${esc(x.s.role)}</b><br><span class="small muted">${esc(x.why)}</span></span></label>`).join('')||'<p class="muted">Nobody suggested – you can add people later.</p>'}</div>`+nav(`<button class="btn primary" data-act="wizCreate">Add ${esc(w.label)}</button>`)}
@@ -754,9 +757,9 @@ function drawerAdd(d){const c=child(d.c);const have=new Set(c.requests.map(r=>r.
 function parseRoute(){const h=location.hash.replace(/^#/,'');if(h.startsWith('child-'))return['child',h.slice(6)];if(h.startsWith('plan-'))return['plan',h.slice(5)];if(['specialists','settings','glossary','summary','more','guides'].includes(h))return[h,null];return['home',null]}
 function render(){if(!DB)return;const[route,id]=parseRoute();
   if(route!==ui.route||id!==ui.childId){ui.route=route;ui.childId=id;ui.tab='plan';ui.group='todo';ui.q='';ui.noteFilter='all';ui.drawer=null;ui.armed=null;ui.open={};ui.termView=null;window.scrollTo(0,0)}
-  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===(route==='child'||route==='plan'?'home':['specialists','settings','glossary','guides'].includes(route)?'more':route)));
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===(route==='child'||route==='plan'?'home':['specialists','settings','glossary','guides','summary'].includes(route)?'more':route)));
   document.getElementById('app').innerHTML=route==='plan'?viewPrint(id):route==='child'?viewChild(id):route==='specialists'?viewSpecialists():route==='settings'?viewSettings():route==='glossary'?viewGlossary():route==='summary'?viewSummary():route==='more'?viewMore():route==='guides'?viewGuides():viewHome();
-  if(['specialists','settings','glossary','guides'].includes(route))document.getElementById('app').insertAdjacentHTML('afterbegin','<a href="#more" class="small">‹ More</a>');
+  if(['specialists','settings','glossary','guides','summary'].includes(route))document.getElementById('app').insertAdjacentHTML('afterbegin','<a href="#more" class="small">‹ More</a>');
   const d=ui.drawer;document.getElementById('drawer').innerHTML=d?`<div class="scrim" data-act="close"></div><div class="drawer" role="dialog" aria-modal="true">${d.type==='req'?drawerReq(d):d.type==='child'?drawerChild(d):d.type==='spec'?drawerSpec(d):d.type==='sec'?drawerSec(d):d.type==='wiz'?drawerWiz():d.type==='leave'?drawerLeave(d):drawerAdd(d)}</div>`:'';
   filterRows();if(route==='glossary')filterGlossary()}
 function filterRows(){const q=ui.q.trim().toLowerCase();document.querySelectorAll('#reqList .req').forEach(el=>{el.style.display=!q||el.dataset.hay.includes(q)?'':'none'})}
@@ -797,12 +800,14 @@ function act(a,ds){
   case 'group':ui.group=ds.g;break;
   case 'noteFilter':ui.noteFilter=ds.f;break;
   case 'arm':{if(ui.armed!==ds.key){ui.armed=ds.key;render();setTimeout(()=>{if(ui.armed===ds.key){ui.armed=null;render()}},4000);return}ui.armed=null;doConfirmed(ds.key);return}
-  case 'addChild':{let n=1;while(DB.children.some(c=>c.label==='Child'+n))n++;ui.wiz={step:1,label:'Child'+n,room:'',startSchool:'',needs:[],level:null,picks:null};ui.drawer={type:'wiz'};break}
+  case 'addChild':{let n=1;while(DB.children.some(c=>c.label==='Child'+n))n++;ui.wiz={step:1,label:'Child'+n,room:'',startSchool:'',needs:[],level:'initial',picks:[]};ui.drawer={type:'wiz'};break}
   case 'wizNext':{const w=ui.wiz;if(w.step===1){w.label=document.getElementById('wLabel').value.trim()||w.label;w.room=document.getElementById('wRoom').value.trim();w.startSchool=document.getElementById('wStart').value}
     if(w.step===2&&!w.level)w.level=suggestLevel(w)[0];
     if(w.step===3)w.picks=suggestions(w).map(x=>x.s.id);
     w.step++;break}
   case 'wizBack':ui.wiz.step--;break;
+  case 'wizQuick':{const w=ui.wiz;const v=i=>document.getElementById(i).value.trim();const id='c'+uid();const c=norm({children:[{id,label:v('wLabel')||w.label,room:v('wRoom'),startSchool:v('wStart'),keyWorker:'',level:'initial',needs:[]}]}).children[0];
+    c.plan.start=today();DB.children.push(c);ui.drawer=null;save();location.hash='child-'+id;toast(`${c.label} added – start with About and Assess`);return}
   case 'wizLevel':ui.wiz.level=ds.l;break;
   case 'wizCreate':{const w=ui.wiz;const id='c'+uid();const picks=[...document.querySelectorAll('input[name=wPick]:checked')].map(i=>i.value);
     const c=norm({children:[{id,label:w.label,room:w.room,startSchool:w.startSchool,keyWorker:'',level:w.level||'initial',needs:w.needs}]}).children[0];
