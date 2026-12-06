@@ -132,6 +132,8 @@ details.fold{border-top:1px solid var(--line);margin-top:6px}details.fold summar
 .sig{margin:22px 0 0}
 @media print{header,#sync,.noprint,#drawer,#toast{display:none!important}:root{color-scheme:light}body{background:#fff;color:#000;font-size:11pt}main{padding:0;max-width:none}.doc{border:0;padding:0;background:#fff}.pt th{background:#f2f2f2}.pt th,.pt td{border-color:#999}.doc h2{break-after:avoid}.pt tr{break-inside:avoid}}
 .stylebar{font-size:13px;color:var(--muted);background:var(--soft);border-radius:8px;padding:6px 10px;margin-bottom:12px}
+.termcard{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--card)}.termcard h3{margin:14px 0 4px;font-size:14px;color:var(--muted)}
+.termchips{flex-wrap:nowrap;overflow-x:auto;margin-bottom:14px}.termchips button{flex:none}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:11px 18px;border-radius:10px;font-size:15px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -449,14 +451,25 @@ function viewPlan(c){const p=planOf(c);const t=today();
    ['level','Level of support and who to ask',`${esc(LEVELS[c.level][0])} · ${c.requests.length} on the reports list`],
    ['outcomes','Outcomes and support (Plan and Do)',`${p.outcomes.length} outcome${p.outcomes.length===1?'':'s'}`],
    ['reviews','Reviews',last?`Last ${fmt(last.date)} (${esc(last.term)})`:'None yet'],
-   ...(STYLE==='termly'?[['terms','Past terms',p.terms.length?`${p.terms.length} saved – ${p.terms.map(x=>esc(x.term)).join(', ')}`:'None yet – saved when a review is done']]:[])];
+];
   const other=STYLE==='growing'?'termly':'growing';
   const cs=curStart(p);const title=STYLE==='termly'?`${p.nextReview?termOf(p.nextReview):cs?termOf(cs):'This term\'s'} One Plan`:'One Plan';
   const since=STYLE==='termly'?(cs?'from '+fmt(cs):'not started yet'):(p.start?`started ${fmt(p.start)} · ${p.reviews.length} review${p.reviews.length===1?'':'s'} so far`:'not started yet');
-  return `<div class="stylebar">${STYLE_NAME[STYLE]} · <a href="${styleLink(other)}">see ${other==='termly'?'Version B':'Version A'}</a></div>
-  <div class="row" style="flex-wrap:nowrap"><div><b>${title}</b> <span class="muted small">· ${since}</span><div class="small">${due}</div></div></div>
-  <div class="list" style="margin-top:12px">${rows.map(([s,t1,sub],i)=>`<div class="req" tabindex="0" data-act="openSec" data-s="${s}"><div class="who"><b>${i+1}. ${t1}</b><div class="st muted">${sub}</div></div><span class="chev" aria-hidden="true">›</span></div>`).join('')}</div>
-  <div class="bigacts">${p.outcomes.length?`<button class="btn primary" data-act="startReview">Start ${esc(termOf(t).split(' ')[0])} term review</button>`:''}<a class="btn" href="#plan-${esc(c.id)}" style="text-align:center;text-decoration:none;line-height:34px">View and print the One Plan</a></div>`}
+  const bar=`<div class="stylebar">${STYLE_NAME[STYLE]} · <a href="${styleLink(other)}">see ${other==='termly'?'Version B':'Version A'}</a></div>`;
+  if(STYLE==='termly'){const chips=`<div class="seg termchips">${p.terms.map(x=>`<button class="${ui.termView===x.id?'on':''}" data-act="termView" data-id="${esc(x.id)}">${esc(shortTerm(x.term))}</button>`).join('')}<button class="${!ui.termView?'on':''}" data-act="termView" data-id="">${esc(shortTerm(termOf(p.nextReview||cs)||'This term'))} (now)</button></div>`;
+    const snap=ui.termView&&p.terms.find(x=>x.id===ui.termView);
+    if(snap){const r=snap.review||{};return bar+chips+`<div class="termcard"><b>${esc(snap.term)} plan</b><div class="muted small">From ${fmt(snap.start)} · reviewed ${fmt(snap.date)} · this term is closed</div>
+      <h3>Outcomes that term</h3>${snap.outcomes.map((o,i)=>{const pr=r.progress&&r.progress[o.id];return `<div class="ns" style="cursor:default"><div><div>${i+1}. ${esc(o.outcome)}</div><div class="small muted">${pr?`Result: <b>${esc(PROGRESS[pr.status])}</b>${pr.note?' – '+esc(pr.note):''}`:'Not reviewed'}</div></div></div>`}).join('')||'<p class="muted">No outcomes.</p>'}
+      ${r.working?`<p class="small" style="margin-top:10px">Working: ${esc(r.working)}</p>`:''}${r.changes?`<p class="small">Changed: ${esc(r.changes)}</p>`:''}</div>
+      <div class="bigacts"><a class="btn" href="#plan-${esc(c.id)}~${esc(snap.id)}" style="text-align:center;text-decoration:none;line-height:34px">View and print the ${esc(snap.term)} plan</a></div>`}
+    return bar+chips+`<div class="row" style="flex-wrap:nowrap">`+rest()}
+  const asc=p.reviews.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const prog=p.outcomes.length&&asc.length?`<div class="termcard" style="margin-top:14px"><b>Progress so far</b><div class="muted small">${asc.length} review${asc.length===1?'':'s'}: ${asc.map(r=>esc(shortTerm(r.term))).join(' → ')}</div>
+    ${p.outcomes.map((o,i)=>{const tr=outcomeTrail(p,o);return `<div class="ns" tabindex="0" data-act="openOutcome" data-id="${esc(o.id)}"><div><div>${i+1}. ${esc(o.outcome)}</div><div class="small muted">${tr.length?tr.map(x=>`${esc(shortTerm(x.term))}: <b>${x.status}</b>`).join(' → '):'Agreed '+fmt(o.agreed||p.start)+' · not reviewed yet'}</div></div><span class="chev">›</span></div>`}).join('')}</div>`:'';
+  return bar+`<div class="row" style="flex-wrap:nowrap">`+rest().replace('<!--PROG-->',prog);
+  function rest(){return `<div><b>${title}</b> <span class="muted small">· ${since}</span><div class="small">${due}</div></div></div>
+  <div class="list" style="margin-top:12px">${rows.map(([s,t1,sub],i)=>`<div class="req" tabindex="0" data-act="openSec" data-s="${s}"><div class="who"><b>${i+1}. ${t1}</b><div class="st muted">${sub}</div></div><span class="chev" aria-hidden="true">›</span></div>`).join('')}</div><!--PROG-->
+  <div class="bigacts">${p.outcomes.length?`<button class="btn primary" data-act="startReview">Start ${esc(termOf(t).split(' ')[0])} term review</button>`:''}<a class="btn" href="#plan-${esc(c.id)}" style="text-align:center;text-decoration:none;line-height:34px">View and print the One Plan</a></div>`}}
 function drawerSec(d){const c=child(ui.childId);if(!c)return '';const p=planOf(c);
   const H=t=>`<div class="row"><h2 style="margin:0">${t}</h2><button class="x" data-act="close" aria-label="Close">×</button></div>`;
   const TA=(path,label,val,ph='')=>`<label class="f">${label}<textarea data-pbind="${path}" rows="3" placeholder="${esc(ph)}">${esc(val||'')}</textarea></label>`;
@@ -740,7 +753,7 @@ function drawerAdd(d){const c=child(d.c);const have=new Set(c.requests.map(r=>r.
 /* ---------- render ---------- */
 function parseRoute(){const h=location.hash.replace(/^#/,'');if(h.startsWith('child-'))return['child',h.slice(6)];if(h.startsWith('plan-'))return['plan',h.slice(5)];if(['specialists','settings','glossary','summary','more','guides'].includes(h))return[h,null];return['home',null]}
 function render(){if(!DB)return;const[route,id]=parseRoute();
-  if(route!==ui.route||id!==ui.childId){ui.route=route;ui.childId=id;ui.tab='plan';ui.group='todo';ui.q='';ui.noteFilter='all';ui.drawer=null;ui.armed=null;ui.open={};window.scrollTo(0,0)}
+  if(route!==ui.route||id!==ui.childId){ui.route=route;ui.childId=id;ui.tab='plan';ui.group='todo';ui.q='';ui.noteFilter='all';ui.drawer=null;ui.armed=null;ui.open={};ui.termView=null;window.scrollTo(0,0)}
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===(route==='child'||route==='plan'?'home':['specialists','settings','glossary','guides'].includes(route)?'more':route)));
   document.getElementById('app').innerHTML=route==='plan'?viewPrint(id):route==='child'?viewChild(id):route==='specialists'?viewSpecialists():route==='settings'?viewSettings():route==='glossary'?viewGlossary():route==='summary'?viewSummary():route==='more'?viewMore():route==='guides'?viewGuides():viewHome();
   if(['specialists','settings','glossary','guides'].includes(route))document.getElementById('app').insertAdjacentHTML('afterbegin','<a href="#more" class="small">‹ More</a>');
@@ -762,6 +775,7 @@ function act(a,ds){
   switch(a){
   case 'openReq':ui.drawer={type:'req',c:ds.c,r:ds.r};ui.armed=null;ui.editContact=false;ui.editDates=false;break;
   case 'toggle':ui[ds.k]=!ui[ds.k];break;
+  case 'termView':ui.termView=ds.id||null;break;
   case 'openSec':ui.drawer={type:'sec',s:ds.s};ui.armed=null;break;
   case 'openOutcome':ui.drawer={type:'sec',s:'outcome',id:ds.id};ui.armed=null;break;
   case 'addOutcome':{const c=child(ui.childId);const p=planOf(c);const o={id:uid(),area:(NEED[c.needs[0]]||['CI'])[0],outcome:'',target:'',steps:'',provision:'',who:'',group:'Individual',home:'',reviewBy:p.nextReview||'',status:''};p.outcomes.push(o);if(!p.start)p.start=today();save();ui.drawer={type:'sec',s:'outcome',id:o.id};break}
