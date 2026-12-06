@@ -131,6 +131,7 @@ details.fold{border-top:1px solid var(--line);margin-top:6px}details.fold summar
 .sens{font-size:12px;font-weight:700;letter-spacing:.04em;margin:0 0 6px}.pt{width:100%;border-collapse:collapse;font-size:14px}.pt th,.pt td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}.pt th{width:34%;font-weight:700;background:var(--soft)}
 .sig{margin:22px 0 0}
 @media print{header,#sync,.noprint,#drawer,#toast{display:none!important}:root{color-scheme:light}body{background:#fff;color:#000;font-size:11pt}main{padding:0;max-width:none}.doc{border:0;padding:0;background:#fff}.pt th{background:#f2f2f2}.pt th,.pt td{border-color:#999}.doc h2{break-after:avoid}.pt tr{break-inside:avoid}}
+.stylebar{font-size:13px;color:var(--muted);background:var(--soft);border-radius:8px;padding:6px 10px;margin-bottom:12px}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:11px 18px;border-radius:10px;font-size:15px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -153,7 +154,7 @@ details.fold{border-top:1px solid var(--line);margin-top:6px}details.fold summar
 <script>
 {
 /* ---------- helpers ---------- */
-const LS_DATA='tt.data.v6', LS_GH='tt.github.v1';
+const LS_DATA='tt.data.v7', LS_GH='tt.github.v1';
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -293,13 +294,18 @@ function seed(){
   const ABOUTX={admire:'Has a lovely giggle and loves cars, water and bubbles. Gentle with younger children. (From key person and Mum)',important:'Having Mum at drop-off and a familiar adult nearby. Knowing what is coming next.',
     family:'Goes to the park with Dad at weekends and swims with Mum on Fridays. Has an older sister and a cat called Biscuit.',hard:'Loud, busy rooms and waiting. Gets upset when an activity ends without warning.',
     aspire:'We want them to go to our local school, make friends and be happy.',now:'To be able to tell us what they want and to settle at drop-off.',working:'Picture cards at home help. Mornings are hard; bedtime routine is working well.',support:'Signposted to Family Hub stay-and-play and the parent workshop on communication.'};
-  const seedPlan=(c,o)=>{const p={start:addDays(t,-o.start),nextReview:addDays(t,o.next),about:{},assess:{},outcomes:[],reviews:[]};
+  const AREAX={CI:['Copying some 2-word phrases with an adult.','Using 5–6 two-word phrases at snack without a prompt.','Now asking friends to play using short phrases.'],
+    SEMH:['Upset at most changes; Now/Next board introduced.','Managing 2 changes a day with the timer.','Moves on with one reminder most days.'],
+    SP:['Needs full help with coat and shoes.','Pushes foot into shoe with help; tolerates ear defenders.','Fastens Velcro on own on good days.'],
+    CL:['Stays 1–2 minutes at adult-led activities.','Joins bucket time for 3–4 minutes.','Stays for 5 minutes when it involves cars or water.']};
+  const seedPlan=(c,o)=>{const p={start:addDays(t,-o.start),nextReview:addDays(t,o.next),about:{},assess:{},outcomes:[],reviews:[],terms:[]};
     Object.keys(ABOUTX).slice(0,o.about).forEach(k=>p.about[k]=ABOUTX[k]);o.areas.forEach(k=>p.assess[k]={...AS[k]});
-    p.outcomes=o.areas.slice(0,o.outc).map(k=>{const x=OC[k];return{id:uid(),area:k,outcome:c.label+' '+x[0],target:x[1],steps:x[2],provision:x[3],who:x[4],group:x[5],home:x[6],reviewBy:addDays(t,o.next),status:''}});
-    (o.revs||[]).forEach(dago=>{const d=addDays(t,-dago);const prog={};p.outcomes.forEach(oc=>{const s=['yes','partly','partly','no'][ri(0,3)];prog[oc.id]={status:s,note:s==='yes'?'Achieved most days – moving on to the next step.':s==='partly'?'Some progress with adult support.':'Not yet – trying a different approach.'};oc.status=s});
-      p.reviews.push({id:uid(),date:d,term:termOf(d),attended:'Mum, key person, SENCO',childViews:'Pointed to the water tray and cars as favourite things (photo choices).',parentViews:'Happier at drop-off; still finds mornings hard.',progress:prog,working:'Now/Next board and small-group sessions.',notWorking:'Whole-group carpet time is too long.',changes:'Shorter carpet time; SALT to add new targets.'})});
+    p.outcomes=o.areas.slice(0,o.outc).map(k=>{const x=OC[k];return{id:uid(),area:k,outcome:c.label+' '+x[0],target:x[1],steps:x[2],provision:x[3],who:x[4],group:x[5],home:x[6],reviewBy:addDays(t,o.next),status:'',agreed:addDays(t,-o.start)}});
+    (o.revs||[]).forEach((dago,ix)=>{const d=addDays(t,-dago);const prog={};const areas={};o.areas.forEach(k=>areas[k]=AREAX[k][Math.min(ix,2)]);p.outcomes.forEach(oc=>{const s=(ix?['yes','yes','partly']:['partly','no','partly'])[ri(0,2)];prog[oc.id]={status:s,note:s==='yes'?'Achieved most days – moving on to the next step.':s==='partly'?'Some progress with adult support.':'Not yet – trying a different approach.'};oc.status=s});
+      p.reviews.push({id:uid(),date:d,term:termOf(d),attended:'Mum, key person, SENCO',childViews:'Pointed to the water tray and cars as favourite things (photo choices).',parentViews:'Happier at drop-off; still finds mornings hard.',progress:prog,working:'Now/Next board and small-group sessions.',notWorking:'Whole-group carpet time is too long.',changes:'Shorter carpet time; SALT to add new targets.',areas});
+      const rv=p.reviews[p.reviews.length-1];p.terms.push({id:uid(),term:termOf(d),start:ix?addDays(t,-o.revs[ix-1]):p.start,date:d,about:clone(p.about),assess:clone(p.assess),outcomes:clone(p.outcomes),review:clone(rv)})});
     c.plan=p};
-  [[1,{start:80,next:40,about:8,areas:['SEMH','CI','SP','CL'],outc:3,revs:[30]}],[2,{start:60,next:9,about:5,areas:['CI'],outc:1}],[3,{start:100,next:-4,about:8,areas:['CI','SEMH','SP'],outc:2,revs:[60]}],
+  [[1,{start:200,next:40,about:8,areas:['SEMH','CI','SP','CL'],outc:3,revs:[130,30]}],[2,{start:60,next:9,about:5,areas:['CI'],outc:1}],[3,{start:100,next:-4,about:8,areas:['CI','SEMH','SP'],outc:2,revs:[60]}],
    [4,{start:150,next:30,about:6,areas:['SP','CL'],outc:2,revs:[100,40]}],[5,{start:20,next:60,about:3,areas:['SP','CI'],outc:1}]].forEach(([n,o])=>seedPlan(DBX.children.find(c=>c.id==='c'+n),o));
   return DBX
   function genPast(){const out=PAST.slice();const rooms=['Rainbows room','Sunflowers room','Acorns room'];const pick=a=>a[Math.floor(rnd()*a.length)];
@@ -412,6 +418,13 @@ function suggestions(c){const need=c.needs||[];const out=[];const add=(s,why)=>{
   return out}
 
 /* ---------- One Plan (Essex APDR) ---------- */
+const STYLE=(()=>{let v=null;try{v=new URLSearchParams(location.search).get('style')}catch(e){}if(v==='growing'||v==='termly'){lsSet('tt.style',v);return v}return lsGet('tt.style')||'growing'})();
+const STYLE_NAME={growing:'Version A – one plan that grows each term',termly:'Version B – a new plan each term'};
+const styleLink=st=>location.pathname+'?style='+st+location.hash;
+const clone=x=>JSON.parse(JSON.stringify(x||{}));
+const shortTerm=t=>t?t.replace(/ (\d\d)(\d\d)$/,' $2'):'';
+function outcomeTrail(p,o){return p.reviews.slice().sort((a,b)=>a.date.localeCompare(b.date)).filter(r=>r.progress&&r.progress[o.id]&&r.progress[o.id].status).map(r=>({term:r.term,date:r.date,status:PROGRESS[r.progress[o.id].status],note:r.progress[o.id].note||''}))}
+function curStart(p){return STYLE==='termly'&&p.terms.length?p.terms[p.terms.length-1].date:p.start}
 const termOf=d=>{if(!d)return '';const m=+d.slice(5,7);return `${m>=9?'Autumn':m<=3?'Spring':'Summer'} ${d.slice(0,4)}`};
 const SEVERITY=['Occasional','Regular','Frequent','Persistent'];
 const PLAN_AREAS=[['SEMH','Personal, social and emotional development','Social, emotional and mental health','self-regulation, managing self, building relationships'],
@@ -422,7 +435,7 @@ const ABOUT=[['admire','What people like and admire about me'],['important','Wha
  ['aspire',"Our long-term hopes for our child (family)"],['now','What we would like for our child now (family)'],['working','What is working well and what is challenging (family)'],['support','How to support us as a family']];
 const GROUPSZ=['Whole group','Small group','Individual'];
 const PROGRESS={yes:'Achieved',partly:'Partly',no:'Not yet'};
-function planOf(c){c.plan=c.plan||{};const p=c.plan;p.about=p.about||{};p.assess=p.assess||{};p.outcomes=p.outcomes||[];p.reviews=p.reviews||[];p.start=p.start||'';p.nextReview=p.nextReview||'';return p}
+function planOf(c){c.plan=c.plan||{};const p=c.plan;p.about=p.about||{};p.assess=p.assess||{};p.outcomes=p.outcomes||[];p.reviews=p.reviews||[];p.start=p.start||'';p.nextReview=p.nextReview||'';p.terms=p.terms||[];return p}
 const lastReview=p=>p.reviews.slice().sort((a,b)=>b.date.localeCompare(a.date))[0];
 function reviewDue(c){const p=planOf(c);if(!p.nextReview||isPast(c))return null;const t=today();return p.nextReview<t?'overdue':p.nextReview<=addDays(t,14)?'soon':null}
 function needsChecks(c,area){return `<div class="checks">${NEEDS.filter(n=>n[0]===area).map(n=>`<label><input type="checkbox" data-need="${n[1]}" ${c.needs.includes(n[1])?'checked':''}><span>${esc(n[2])}</span></label>`).join('')}</div>`}
@@ -435,8 +448,13 @@ function viewPlan(c){const p=planOf(c);const t=today();
    ['assess','Assess – strengths and needs',`${areasDone} of 4 areas · ${c.needs.length} needs ticked`],
    ['level','Level of support and who to ask',`${esc(LEVELS[c.level][0])} · ${c.requests.length} on the reports list`],
    ['outcomes','Outcomes and support (Plan and Do)',`${p.outcomes.length} outcome${p.outcomes.length===1?'':'s'}`],
-   ['reviews','Reviews',last?`Last ${fmt(last.date)} (${esc(last.term)})`:'None yet']];
-  return `<div class="row" style="flex-wrap:nowrap"><div><b>One Plan</b> <span class="muted small">· ${p.start?'started '+fmt(p.start):'not started yet'}</span><div class="small">${due}</div></div></div>
+   ['reviews','Reviews',last?`Last ${fmt(last.date)} (${esc(last.term)})`:'None yet'],
+   ...(STYLE==='termly'?[['terms','Past terms',p.terms.length?`${p.terms.length} saved – ${p.terms.map(x=>esc(x.term)).join(', ')}`:'None yet – saved when a review is done']]:[])];
+  const other=STYLE==='growing'?'termly':'growing';
+  const cs=curStart(p);const title=STYLE==='termly'?`${p.nextReview?termOf(p.nextReview):cs?termOf(cs):'This term\'s'} One Plan`:'One Plan';
+  const since=STYLE==='termly'?(cs?'from '+fmt(cs):'not started yet'):(p.start?`started ${fmt(p.start)} · ${p.reviews.length} review${p.reviews.length===1?'':'s'} so far`:'not started yet');
+  return `<div class="stylebar">${STYLE_NAME[STYLE]} · <a href="${styleLink(other)}">see ${other==='termly'?'Version B':'Version A'}</a></div>
+  <div class="row" style="flex-wrap:nowrap"><div><b>${title}</b> <span class="muted small">· ${since}</span><div class="small">${due}</div></div></div>
   <div class="list" style="margin-top:12px">${rows.map(([s,t1,sub],i)=>`<div class="req" tabindex="0" data-act="openSec" data-s="${s}"><div class="who"><b>${i+1}. ${t1}</b><div class="st muted">${sub}</div></div><span class="chev" aria-hidden="true">›</span></div>`).join('')}</div>
   <div class="bigacts">${p.outcomes.length?`<button class="btn primary" data-act="startReview">Start ${esc(termOf(t).split(' ')[0])} term review</button>`:''}<a class="btn" href="#plan-${esc(c.id)}" style="text-align:center;text-decoration:none;line-height:34px">View and print the One Plan</a></div>`}
 function drawerSec(d){const c=child(ui.childId);if(!c)return '';const p=planOf(c);
@@ -451,10 +469,12 @@ function drawerSec(d){const c=child(ui.childId);if(!c)return '';const p=planOf(c
     <label class="f">Assessment used<input data-pbind="assess.${k}.tool" value="${esc(a.tool||'')}" placeholder="e.g. WellComm"></label></div></div>`}).join('');
   if(d.s==='level')return H('Level of support and who to ask')+levelWho(c);
   if(d.s==='outcomes')return H('Outcomes and support')+`<p class="muted small">Each outcome links to a need, is normally achievable within 12 months, and has a 6-month target and small steps.</p>
-    <div class="list">${p.outcomes.map(o=>`<div class="req" tabindex="0" data-act="openOutcome" data-id="${esc(o.id)}"><div class="who"><b>${esc(o.outcome||'New outcome')}</b><div class="st muted">${esc(AREAS[o.area]||'')}${o.status?' · '+PROGRESS[o.status]:''}</div></div><span class="chev">›</span></div>`).join('')||'<p class="muted" style="padding:12px 0;margin:0">No outcomes yet.</p>'}</div>
+    <div class="list">${p.outcomes.map(o=>`<div class="req" tabindex="0" data-act="openOutcome" data-id="${esc(o.id)}"><div class="who"><b>${esc(o.outcome||'New outcome')}</b><div class="st muted">${STYLE==='growing'?(()=>{const tr=outcomeTrail(p,o);return `Agreed ${fmt(o.agreed||p.start)}${tr.length?' · '+tr.map(x=>`${esc(shortTerm(x.term))}: ${x.status}`).join(' · '):''}`})():esc(AREAS[o.area]||'')}</div></div><span class="chev">›</span></div>`).join('')||'<p class="muted" style="padding:12px 0;margin:0">No outcomes yet.</p>'}</div>
     <div class="bigacts"><button class="btn primary" data-act="addOutcome">+ Add an outcome</button></div>`;
   if(d.s==='outcome'){const o=p.outcomes.find(x=>x.id===d.id);if(!o)return '';const b=f=>`data-obind="${f}" data-id="${esc(o.id)}"`;
     return `<button class="btn link sm" style="padding-left:0" data-act="openSec" data-s="outcomes">‹ All outcomes</button>`+H('Outcome')+`<div style="height:10px"></div>
+    <label class="f">Date agreed<input type="date" ${b('agreed')} value="${esc(o.agreed||p.start)}"></label>
+    ${STYLE==='growing'&&outcomeTrail(p,o).length?`<div class="box small" style="margin:0 0 14px"><b>Progress so far</b>${outcomeTrail(p,o).map(x=>`<div>${esc(x.term)}: <b>${x.status}</b>${x.note?' – '+esc(x.note):''}</div>`).join('')}</div>`:''}
     <label class="f">Area of need<select ${b('area')}>${Object.entries(AREAS).map(([k,v])=>`<option value="${k}" ${o.area===k?'selected':''}>${esc(v)}</option>`).join('')}</select></label>
     <label class="f">Outcome (within 12 months)<textarea ${b('outcome')} rows="3" placeholder="e.g. ${esc(c.label)} will… so that…">${esc(o.outcome)}</textarea></label>
     <label class="f">Short-term target (within 6 months)<textarea ${b('target')} rows="2">${esc(o.target)}</textarea></label>
@@ -472,6 +492,7 @@ function drawerSec(d){const c=child(ui.childId);if(!c)return '';const p=planOf(c
     ${rs.map(r=>`<div class="note"><div class="meta"><b>${fmt(r.date)}</b><span>${esc(r.term)}</span></div>
       ${p.outcomes.filter(o=>r.progress&&r.progress[o.id]).map(o=>`<div class="small"><b>${esc(PROGRESS[r.progress[o.id].status]||'')}</b> – ${esc(o.outcome)}</div>`).join('')}
       ${r.working?`<p class="small" style="margin-top:6px">Working: ${esc(r.working)}</p>`:''}${r.notWorking?`<p class="small">Not working: ${esc(r.notWorking)}</p>`:''}${r.changes?`<p class="small">Changes: ${esc(r.changes)}</p>`:''}</div>`).join('')}`}
+  if(d.s==='terms')return H('Past terms')+`<p class="muted small">A copy of the plan is kept each time a review is saved. Open one to view or print it as it was that term.</p><div class="list">${p.terms.slice().reverse().map(x=>`<a class="req" href="#plan-${esc(c.id)}~${esc(x.id)}" style="color:inherit;text-decoration:none"><div class="who"><b>${esc(x.term)} plan</b><div class="st muted">Reviewed ${fmt(x.date)} · ${x.outcomes.length} outcome${x.outcomes.length===1?'':'s'}</div></div><span class="chev">›</span></a>`).join('')||'<p class="muted" style="padding:12px 0;margin:0">None yet.</p>'}</div>`;
   if(d.s==='review'){const R=ui.rev;
     return H('Termly review')+`<p class="muted small">${esc(c.label)} · ${esc(termOf(R.date))}</p>
     <div class="two"><label class="f">Date<input type="date" data-rbind="date" value="${esc(R.date)}"></label><label class="f">Next review<input type="date" data-rbind="next" value="${esc(R.next)}"></label></div>
@@ -481,29 +502,40 @@ function drawerSec(d){const c=child(ui.childId);if(!c)return '';const p=planOf(c
     <h3>Progress on each outcome</h3>${p.outcomes.map(o=>{const pr=R.progress[o.id]||{};return `<div class="areabox"><div style="margin-bottom:8px">${esc(o.outcome||'New outcome')}</div>
       <div class="seg" style="margin:0 0 8px">${Object.entries(PROGRESS).map(([k,l])=>`<button class="${pr.status===k?'on':''}" data-act="revProg" data-id="${esc(o.id)}" data-v="${k}">${l}</button>`).join('')}</div>
       <input data-rprog="${esc(o.id)}" value="${esc(pr.note||'')}" placeholder="What progress looked like" aria-label="Progress note"></div>`}).join('')}
+    <h3>Summary of progress in each area</h3>${PLAN_AREAS.filter(([k])=>p.assess[k]||c.needs.some(n=>NEED[n]&&NEED[n][0]===k)).map(([k,eyfs])=>`<label class="f">${esc(eyfs)}<textarea data-rarea="${k}" rows="2">${esc(R.areas[k]||'')}</textarea></label>`).join('')}
     <label class="f" style="margin-top:14px">What's working and should carry on?<textarea data-rbind="working" rows="2">${esc(R.working)}</textarea></label>
     <label class="f">What's not working and should change?<textarea data-rbind="notWorking" rows="2">${esc(R.notWorking)}</textarea></label>
     <label class="f">New strategies or changes (including from professionals)<textarea data-rbind="changes" rows="2">${esc(R.changes)}</textarea></label>
     <div class="bigacts"><button class="btn primary" data-act="saveReview">Save review</button></div>`}
   return ''}
-function viewPrint(id){const c=child(id);if(!c)return '<div class="empty">Not found.</div>';const p=planOf(c);const last=lastReview(p);
+function viewPrint(arg){const [id,sid]=String(arg).split('~');const c=child(id);if(!c)return '<div class="empty">Not found.</div>';const p=planOf(c);
+  let P=p,snap=null;if(sid){snap=p.terms.find(x=>x.id===sid);if(!snap)return '<div class="empty">That term was not found.</div>';P={start:snap.start,nextReview:'',about:snap.about,assess:snap.assess,outcomes:snap.outcomes,reviews:[snap.review],terms:[]}}
+  const growing=STYLE==='growing'&&!snap;const asc=P.reviews.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const shown=growing?asc.slice().reverse():[snap?snap.review:lastReview(P)].filter(Boolean);
+  const title=snap?`${snap.term} One Plan`:STYLE==='termly'?`${termOf(p.nextReview||curStart(p))||''} One Plan`:'My Early Years One Plan';
   const txt=v=>v?esc(v).replace(/\n/g,'<br>'):'<span class="muted">–</span>';
   const T=rows=>`<table class="pt">${rows.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table>`;
   const pros=c.requests.filter(r=>{const sp=spec(r.specialistId);return sp&&sp.group!=='Other'});
+  const trail=o=>asc.filter(r=>r.progress&&r.progress[o.id]&&r.progress[o.id].status).map(r=>`<b>${esc(r.term)}</b> (${fmt(r.date)}): ${esc(PROGRESS[r.progress[o.id].status])}${r.progress[o.id].note?' – '+esc(r.progress[o.id].note):''}`).join('<br>')||'<span class="muted">Not reviewed yet</span>';
+  const revTable=r=>T([['Date of review',`${fmt(r.date)} (${esc(r.term)})`],['Who attended',txt(r.attended)],["Child's views",txt(r.childViews)],['Parental views',txt(r.parentViews)],
+    ['Progress against outcomes',P.outcomes.map((o,i)=>r.progress&&r.progress[o.id]?`Outcome ${i+1}: ${esc(PROGRESS[r.progress[o.id].status])}${r.progress[o.id].note?' – '+esc(r.progress[o.id].note):''}`:'').filter(Boolean).join('<br>')||'–'],
+    ...PLAN_AREAS.filter(([k])=>r.areas&&r.areas[k]).map(([k,eyfs])=>[`Progress – ${esc(eyfs)}`,txt(r.areas[k])]),
+    ["What's working",txt(r.working)],["What's not working",txt(r.notWorking)],['New strategies and changes',txt(r.changes)]]);
   return `<div class="noprint row" style="margin-bottom:14px;flex-wrap:nowrap"><a href="#child-${esc(c.id)}" class="small">‹ ${esc(c.label)}</a><span class="spacer"></span><button class="btn primary sm" data-act="print">Print or save as PDF</button></div>
-  <article class="doc"><p class="sens">OFFICIAL SENSITIVE</p><h1>My Early Years One Plan</h1><p><b>${esc(c.label)}</b> · plan started ${fmt(p.start)} · next review ${fmt(p.nextReview)}</p>
+  <div class="noprint stylebar">${snap?'A saved copy of the plan as it was in '+esc(snap.term)+'.':STYLE==='growing'?'Version A: every term\'s dates and comments on one plan.':'Version B: this term\'s plan. Earlier terms are under "Past terms".'}</div>
+  <article class="doc"><p class="sens">OFFICIAL SENSITIVE</p><h1>${esc(title)}</h1><p><b>${esc(c.label)}</b> · ${snap?`plan from ${fmt(snap.start)}, reviewed ${fmt(snap.date)}`:`plan started ${fmt(growing?P.start:curStart(p))} · next review ${fmt(P.nextReview)}`}</p>
   <h2>Section 1 – My personal details</h2>${T([['Name',esc(c.label)],['Room',txt(c.room)],['Key person',txt(c.keyWorker)],['Starting school',fmt(c.startSchool)],['Level of support',esc(LEVELS[c.level][0])],['Diagnosis (if any)',txt(c.diagnosis)],['Funding',txt(c.funding.join(', '))]])}
   <h3>Professionals involved</h3><table class="pt"><tr><th>Name</th><th>Post / service</th><th>Latest</th><th>Report</th></tr>${pros.map(r=>{const sp=spec(r.specialistId);const l=[r.revised,r.received,r.contacted].filter(Boolean).sort().pop();return `<tr><td>${esc((r.contact||'').split('·')[0])}</td><td>${esc(sp.role)}</td><td>${fmt(l)}</td><td>${r.received?'Yes':''}</td></tr>`}).join('')}</table>
-  <h2>Section 2 – All about me and my family</h2>${T(ABOUT.map(([k,l])=>[l,txt(p.about[k])]))}
-  <h2>Section 3 – Assess</h2>${PLAN_AREAS.map(([k,eyfs,broad])=>{const a=p.assess[k]||{};const nd=c.needs.filter(n=>NEED[n]&&NEED[n][0]===k).map(needName);
-    return `<h3>${esc(eyfs)} (${esc(broad)})</h3>${T([['Needs noticed',txt(nd.join(', '))],['My strengths',txt(a.strengths)],['What I need to develop',txt(a.develop)],['How often',txt(a.severity)],['Assessment used',txt(a.tool)]])}`}).join('')}
-  <h2>Section 4 – Plan and do</h2>${p.outcomes.map((o,i)=>`<h3>Outcome ${i+1}</h3>${T([['Outcome (12 months)',txt(o.outcome)],['Area of need',esc(AREAS[o.area]||'')],['Short-term target (6 months)',txt(o.target)],['Small steps',txt(o.steps)],['What we will do',txt(o.provision)],['Who, how often, how long',txt(o.who)],['Group',txt(o.group)],['At home',txt(o.home)],['Review by',fmt(o.reviewBy)]])}`).join('')||'<p>No outcomes yet.</p>'}
-  <h2>Section 5 – Review</h2>${last?T([['Date of review',`${fmt(last.date)} (${esc(last.term)})`],['Who attended',txt(last.attended)],["Child's views",txt(last.childViews)],['Parental views',txt(last.parentViews)],
-    ['Progress against outcomes',p.outcomes.map((o,i)=>last.progress&&last.progress[o.id]?`Outcome ${i+1}: ${esc(PROGRESS[last.progress[o.id].status])}${last.progress[o.id].note?' – '+esc(last.progress[o.id].note):''}`:'').filter(Boolean).join('<br>')||'–'],
-    ["What's working",txt(last.working)],["What's not working",txt(last.notWorking)],['New strategies and changes',txt(last.changes)]]):'<p>No review yet.</p>'}
-  <p style="margin-top:22px">Date plan agreed: ${fmt(p.start)} &nbsp;·&nbsp; Next review: ${fmt(p.nextReview)}</p>
+  <h2>Section 2 – All about me and my family</h2>${T(ABOUT.map(([k,l])=>[l,txt(P.about[k])]))}
+  <h2>Section 3 – Assess</h2>${PLAN_AREAS.map(([k,eyfs,broad])=>{const a=P.assess[k]||{};const nd=c.needs.filter(n=>NEED[n]&&NEED[n][0]===k).map(needName);
+    const prog=growing?asc.filter(r=>r.areas&&r.areas[k]).map(r=>`<b>${esc(r.term)}</b> (${fmt(r.date)}): ${esc(r.areas[k])}`).join('<br>'):'';
+    return `<h3>${esc(eyfs)} (${esc(broad)})</h3>${T([['Needs noticed',txt(nd.join(', '))],['My strengths',txt(a.strengths)],['What I need to develop',txt(a.develop)],['How often',txt(a.severity)],['Assessment used',txt(a.tool)],...(growing?[['Progress by term',prog||'<span class="muted">–</span>']]:[])])}`}).join('')}
+  <h2>Section 4 – Plan and do</h2>${P.outcomes.map((o,i)=>`<h3>Outcome ${i+1}</h3>${T([['Date agreed',fmt(o.agreed||P.start)],['Outcome (12 months)',txt(o.outcome)],['Area of need',esc(AREAS[o.area]||'')],['Short-term target (6 months)',txt(o.target)],['Small steps',txt(o.steps)],['What we will do',txt(o.provision)],['Who, how often, how long',txt(o.who)],['Group',txt(o.group)],['At home',txt(o.home)],['Review by',fmt(o.reviewBy)],...(growing?[['Progress each term',trail(o)]]:[])])}`).join('')||'<p>No outcomes yet.</p>'}
+  <h2>Section 5 – Review${growing&&shown.length>1?'s':''}</h2>${shown.map(r=>(growing?`<h3>${esc(r.term)} review</h3>`:'')+revTable(r)).join('')||'<p>No review yet.</p>'}
+  <p style="margin-top:22px">Date plan agreed: ${fmt(snap?snap.start:P.start)} &nbsp;·&nbsp; Next review: ${fmt(P.nextReview)}</p>
   <p class="sig">Signed (parent/carer) ______________________</p><p class="sig">Signed (setting SENCO/manager) ______________________</p>
   <p class="small muted">A copy of this plan must be given to the parent/carer with all supporting reports and assessments.</p></article>`}
+
 function setPath(o,path,v){const ks=path.split('.');let x=o;ks.slice(0,-1).forEach(k=>{x[k]=x[k]||{};x=x[k]});x[ks[ks.length-1]]=v}
 
 /* ---------- views ---------- */
@@ -733,11 +765,12 @@ function act(a,ds){
   case 'openSec':ui.drawer={type:'sec',s:ds.s};ui.armed=null;break;
   case 'openOutcome':ui.drawer={type:'sec',s:'outcome',id:ds.id};ui.armed=null;break;
   case 'addOutcome':{const c=child(ui.childId);const p=planOf(c);const o={id:uid(),area:(NEED[c.needs[0]]||['CI'])[0],outcome:'',target:'',steps:'',provision:'',who:'',group:'Individual',home:'',reviewBy:p.nextReview||'',status:''};p.outcomes.push(o);if(!p.start)p.start=today();save();ui.drawer={type:'sec',s:'outcome',id:o.id};break}
-  case 'startReview':ui.rev={date:today(),next:addDays(today(),84),attended:'',childViews:'',parentViews:'',working:'',notWorking:'',changes:'',progress:{}};ui.drawer={type:'sec',s:'review'};break;
+  case 'startReview':ui.rev={date:today(),next:addDays(today(),84),attended:'',childViews:'',parentViews:'',working:'',notWorking:'',changes:'',progress:{},areas:{}};ui.drawer={type:'sec',s:'review'};break;
   case 'revProg':{const pr=ui.rev.progress[ds.id]=ui.rev.progress[ds.id]||{};pr.status=ds.v;break}
   case 'saveReview':{const c=child(ui.childId);const p=planOf(c);const R=ui.rev;
-    p.reviews.push({id:uid(),date:R.date,term:termOf(R.date),attended:R.attended,childViews:R.childViews,parentViews:R.parentViews,working:R.working,notWorking:R.notWorking,changes:R.changes,progress:JSON.parse(JSON.stringify(R.progress))});
-    p.outcomes.forEach(o=>{if(R.progress[o.id]&&R.progress[o.id].status)o.status=R.progress[o.id].status});p.nextReview=R.next;save();toast('Review saved – next one '+fmt(R.next));ui.drawer={type:'sec',s:'reviews'};break}
+    const rev={id:uid(),date:R.date,term:termOf(R.date),attended:R.attended,childViews:R.childViews,parentViews:R.parentViews,working:R.working,notWorking:R.notWorking,changes:R.changes,progress:clone(R.progress),areas:clone(R.areas)};p.reviews.push(rev);
+    p.outcomes.forEach(o=>{if(R.progress[o.id]&&R.progress[o.id].status)o.status=R.progress[o.id].status});
+    p.terms.push({id:uid(),term:termOf(R.date),start:curStart(p),date:R.date,about:clone(p.about),assess:clone(p.assess),outcomes:clone(p.outcomes),review:clone(rev)});p.nextReview=R.next;save();toast('Review saved – next one '+fmt(R.next));ui.drawer={type:'sec',s:'reviews'};break}
   case 'print':window.print();return;
   case 'askAll':{const c=child(ui.childId);let n=0;c.requests.forEach(r=>{if(statusOf(r)==='notcontacted'){quick.qAsk(r);n++}});save();toast(`Marked ${n} as asked – follow up in 2 weeks`);break}
   case 'openChild':ui.drawer={type:'child',c:ui.childId};ui.armed=null;break;
@@ -800,6 +833,7 @@ document.addEventListener('input',e=>{if(e.target.id==='reqSearch'){ui.q=e.targe
 document.addEventListener('change',e=>{const el=e.target,ds=el.dataset;
   if(ds.pbind){const c=child(ui.childId);setPath(planOf(c),ds.pbind,el.value);save();if(el.tagName!=='TEXTAREA')render();return}
   if(ds.obind){const o=planOf(child(ui.childId)).outcomes.find(x=>x.id===ds.id);if(o){o[ds.obind]=el.value;save()}return}
+  if(ds.rarea){ui.rev.areas[ds.rarea]=el.value;return}
   if(ds.rbind){ui.rev[ds.rbind]=el.value;if(ds.rbind==='date')render();return}
   if(ds.rprog){const pr=ui.rev.progress[ds.rprog]=ui.rev.progress[ds.rprog]||{};pr.note=el.value;return}
   if(ds.wneed){const w=ui.wiz;const st=new Set(w.needs);el.checked?st.add(ds.wneed):st.delete(ds.wneed);w.needs=NEEDS.map(n=>n[1]).filter(n=>st.has(n));w.level=null;return}
