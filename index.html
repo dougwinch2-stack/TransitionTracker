@@ -130,7 +130,23 @@ details.fold{border-top:1px solid var(--line);margin-top:6px}details.fold summar
 .doc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px}.doc h1{font-size:26px}.doc h2{font-size:18px;margin:26px 0 8px;padding-top:12px;border-top:2px solid var(--ink)}.doc h3{font-size:15px;margin:16px 0 6px}
 .sens{font-size:12px;font-weight:700;letter-spacing:.04em;margin:0 0 6px}.pt{width:100%;border-collapse:collapse;font-size:14px}.pt th,.pt td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}.pt th{width:34%;font-weight:700;background:var(--soft)}
 .sig{margin:22px 0 0}
-@media print{header,#sync,.noprint,#drawer,#toast{display:none!important}:root{color-scheme:light}body{background:#fff;color:#000;font-size:11pt}main{padding:0;max-width:none}.doc{border:0;padding:0;background:#fff}.pt th{background:#f2f2f2}.pt th,.pt td{border-color:#999}.doc h2{break-after:avoid}.pt tr{break-inside:avoid}}
+@page{size:A4 landscape;margin:9mm}
+.docwrap{overflow-x:auto;margin:0 -12px;padding:0 12px}
+.op{-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fff;color:#000;font:11px/1.35 Calibri,Carlito,Arial,sans-serif;min-width:980px;color-scheme:light}
+.op .pg{background:#fff;border:1px solid #ccc;padding:18px 20px;margin-bottom:14px;min-height:640px}
+.op table.ot{width:100%;border-collapse:collapse;margin-bottom:8px}.op .ot td,.op .ot th{border:1px solid #000;padding:3px 5px;text-align:left;vertical-align:top;font-weight:400}
+.op .ot th{font-weight:700}.op .peach{background:#fbd4b4}.op .pink,.op .pinkrow th{background:#e5b8b7;font-weight:700}.op .g{background:#d9d9d9;font-weight:700}.op .c{text-align:center}
+.op .sm{font-size:9.5px}.op .lbl{font-weight:700;border-bottom:0}.op .tall{height:44px}.op .rvrow td{height:150px}.op .sev{font-weight:400;font-style:italic}.op .nd{color:#555;margin-top:4px;font-size:10px}
+.op th.vl{background:#d9d9d9;width:34px;padding:2px}.op th.vl div,.op th.vt div{writing-mode:vertical-rl;transform:rotate(180deg);margin:auto;font-size:10px;white-space:normal;max-height:230px}
+.op th.vt{width:22px;height:70px}.op th.vlh{width:34px}
+.op .s1 th{width:15%}.op .pr td{height:30px}.op .fam th{width:28%}.op .fam td{height:80px}
+.op .quad{display:grid;grid-template-columns:1fr 1fr;gap:0;border:2px solid #000;margin-top:8px}.op .quad>div{border:1px solid #000;min-height:190px;padding:6px 8px}.op .quad p{margin:6px 0 0}
+.op .cover{display:flex;flex-direction:column;justify-content:space-between}.op .cv-top{display:flex;justify-content:space-between;font-size:13px}.op .cv-sens{font-weight:700;font-size:14px;margin-right:30%}
+.op .cv-mid{display:flex;align-items:center;gap:60px;margin:30px 40px}.op .photo{width:220px;height:220px;border:2px solid #4472c4;border-radius:50%;display:grid;place-items:center;font-weight:700}
+.op .cv-title{font-size:30px}.op .cv-term{font-size:18px;margin-top:6px;color:#333}.op .cv-name{font-size:15px;margin:0 40px 20px}
+.op .sign{margin-top:26px;font-size:12px}.op .sign p{margin:12px 0}
+@media print{header,#sync,.noprint,#drawer,#toast{display:none!important}body{background:#fff}main{padding:0!important;max-width:none}.docwrap{overflow:visible;margin:0;padding:0}.op{min-width:0}
+ .op .pg{border:0;padding:0;margin:0;min-height:0;break-after:page}.op .pg:last-child{break-after:auto}.op tr{break-inside:avoid}}
 .stylebar{font-size:13px;color:var(--muted);background:var(--soft);border-radius:8px;padding:6px 10px;margin-bottom:12px}
 .termcard{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--card)}.termcard h3{margin:14px 0 4px;font-size:14px;color:var(--muted)}
 .termchips{flex-wrap:nowrap;overflow-x:auto;margin-bottom:14px}.termchips button{flex:none}
@@ -304,7 +320,7 @@ function seed(){
     CL:['will join a 5-minute adult-led activity, so that they can learn alongside friends.','Stay with a chosen activity for 5 minutes, 3 times a week.','Watches the activity\nJoins in for 1–2 minutes\nStays for 5 minutes with an adult','Attention Autism (bucket time); short activities built on interests (cars, water).','SENCO and key person, 3 times a week','Small group','Share a book about a favourite thing for 5 minutes a day.']};
   const ABOUTX={admire:'Has a lovely giggle and loves cars, water and bubbles. Gentle with younger children. (From key person and Mum)',important:'Having Mum at drop-off and a familiar adult nearby. Knowing what is coming next.',
     family:'Goes to the park with Dad at weekends and swims with Mum on Fridays. Has an older sister and a cat called Biscuit.',hard:'Loud, busy rooms and waiting. Gets upset when an activity ends without warning.',
-    aspire:'We want them to go to our local school, make friends and be happy.',now:'To be able to tell us what they want and to settle at drop-off.',working:'Picture cards at home help. Mornings are hard; bedtime routine is working well.',support:'Signposted to Family Hub stay-and-play and the parent workshop on communication.'};
+    aspire:'We want them to go to our local school, make friends and be happy.',now:'To be able to tell us what they want and to settle at drop-off.',working:'Picture cards at home help. Mornings are hard; bedtime routine is working well.',support:'Signposted to Family Hub stay-and-play and the parent workshop on communication.',supportMe:'Give me a 2-minute warning and a Now/Next card before changes. Use short sentences and show me what you mean. Let me have quiet time in the book corner.'};
   const AREAX={CI:['Copying some 2-word phrases with an adult.','Using 5–6 two-word phrases at snack without a prompt.','Now asking friends to play using short phrases.'],
     SEMH:['Upset at most changes; Now/Next board introduced.','Managing 2 changes a day with the timer.','Moves on with one reminder most days.'],
     SP:['Needs full help with coat and shoes.','Pushes foot into shoe with help; tolerates ear defenders.','Fastens Velcro on own on good days.'],
@@ -316,7 +332,7 @@ function seed(){
       p.reviews.push({id:uid(),date:d,term:termOf(d),attended:'Mum, key person, SENCO',childViews:'Pointed to the water tray and cars as favourite things (photo choices).',parentViews:'Happier at drop-off; still finds mornings hard.',progress:prog,working:'Now/Next board and small-group sessions.',notWorking:'Whole-group carpet time is too long.',changes:'Shorter carpet time; SALT to add new targets.',areas});
       const rv=p.reviews[p.reviews.length-1];p.terms.push({id:uid(),term:termOf(d),start:ix?addDays(t,-o.revs[ix-1]):p.start,date:d,about:clone(p.about),assess:clone(p.assess),outcomes:clone(p.outcomes),review:clone(rv)})});
     c.plan=p};
-  [[1,{start:200,next:40,about:8,areas:['SEMH','CI','SP','CL'],outc:3,revs:[130,30]}],[2,{start:60,next:9,about:5,areas:['CI'],outc:1}],[3,{start:100,next:-4,about:8,areas:['CI','SEMH','SP'],outc:2,revs:[60]}],
+  [[1,{start:200,next:40,about:9,areas:['SEMH','CI','SP','CL'],outc:3,revs:[130,30]}],[2,{start:60,next:9,about:5,areas:['CI'],outc:1}],[3,{start:100,next:-4,about:9,areas:['CI','SEMH','SP'],outc:2,revs:[60]}],
    [4,{start:150,next:30,about:6,areas:['SP','CL'],outc:2,revs:[100,40]}],[5,{start:20,next:60,about:3,areas:['SP','CI'],outc:1}]].forEach(([n,o])=>seedPlan(DBX.children.find(c=>c.id==='c'+n),o));
   return DBX
   function genPast(){const out=PAST.slice();const rooms=['Rainbows room','Sunflowers room','Acorns room'];const pick=a=>a[Math.floor(rnd()*a.length)];
@@ -442,7 +458,7 @@ const PLAN_AREAS=[['SEMH','Personal, social and emotional development','Social, 
  ['CI','Communication and language','Communication and interaction','listening, attention and understanding, speaking'],
  ['SP','Physical development','Sensory and/or physical','gross and fine motor, hearing, vision, medical'],
  ['CL','Characteristics of effective learning','Cognition and learning','playing and exploring, active learning, creating and thinking']];
-const ABOUT=[['admire','What people like and admire about me'],['important','What is important to me and for me'],['family','What I like to do with my family'],['hard',"What is hard for me, and what I don't like"],
+const ABOUT=[['admire','What people like and admire about me'],['important','What is important to me and for me'],['family','What I like to do with my family'],['hard',"What is hard for me, and what I don't like"],['supportMe','How to support me at nursery and at home'],
  ['aspire',"Our long-term hopes for our child (family)"],['now','What we would like for our child now (family)'],['working','What is working well and what is challenging (family)'],['support','How to support us as a family']];
 const GROUPSZ=['Whole group','Small group','Individual'];
 const PROGRESS={yes:'Achieved',partly:'Partly',no:'Not yet'};
@@ -537,30 +553,77 @@ function drawerSec(d){const c=child(ui.childId);if(!c)return '';const p=planOf(c
 function viewPrint(arg){const [id,sid]=String(arg).split('~');const c=child(id);if(!c)return '<div class="empty">Not found.</div>';const p=planOf(c);
   let P=p,snap=null;if(sid){snap=p.terms.find(x=>x.id===sid);if(!snap)return '<div class="empty">That term was not found.</div>';P={start:snap.start,nextReview:'',about:snap.about,assess:snap.assess,outcomes:snap.outcomes,reviews:[snap.review],terms:[]}}
   const growing=STYLE==='growing'&&!snap;const asc=P.reviews.slice().sort((a,b)=>a.date.localeCompare(b.date));
-  const shown=growing?asc.slice().reverse():[snap?snap.review:lastReview(P)].filter(Boolean);
-  const title=snap?`${snap.term} One Plan`:STYLE==='termly'?`${termOf(p.nextReview||curStart(p))||''} One Plan`:'My Early Years One Plan';
-  const txt=v=>v?esc(v).replace(/\n/g,'<br>'):'<span class="muted">–</span>';
-  const T=rows=>`<table class="pt">${rows.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table>`;
+  const revs=growing?asc.slice().reverse():[snap?snap.review:lastReview(P)].filter(Boolean);
+  const x=v=>v?esc(v).replace(/\n/g,'<br>'):'';const d=v=>v?fmt(v):'';const box=on=>on?'☑':'☐';const ab=P.about||{};
   const pros=c.requests.filter(r=>{const sp=spec(r.specialistId);return sp&&sp.group!=='Other'});
-  const trail=o=>asc.filter(r=>r.progress&&r.progress[o.id]&&r.progress[o.id].status).map(r=>`<b>${esc(r.term)}</b> (${fmt(r.date)}): ${esc(PROGRESS[r.progress[o.id].status])}${r.progress[o.id].note?' – '+esc(r.progress[o.id].note):''}`).join('<br>')||'<span class="muted">Not reviewed yet</span>';
-  const revTable=r=>T([['Date of review',`${fmt(r.date)} (${esc(r.term)})`],['Who attended',txt(r.attended)],["Child's views",txt(r.childViews)],['Parental views',txt(r.parentViews)],
-    ['Progress against outcomes',P.outcomes.map((o,i)=>r.progress&&r.progress[o.id]?`Outcome ${i+1}: ${esc(PROGRESS[r.progress[o.id].status])}${r.progress[o.id].note?' – '+esc(r.progress[o.id].note):''}`:'').filter(Boolean).join('<br>')||'–'],
-    ...PLAN_AREAS.filter(([k])=>r.areas&&r.areas[k]).map(([k,eyfs])=>[`Progress – ${esc(eyfs)}`,txt(r.areas[k])]),
-    ["What's working",txt(r.working)],["What's not working",txt(r.notWorking)],['New strategies and changes',txt(r.changes)]]);
-  return `<div class="noprint row" style="margin-bottom:14px;flex-wrap:nowrap"><a href="#child-${esc(c.id)}" class="small">‹ ${esc(c.label)}</a><span class="spacer"></span><button class="btn primary sm" data-act="print">Print or save as PDF</button></div>
-  <div class="noprint stylebar">${snap?'A saved copy of the plan as it was in '+esc(snap.term)+'.':STYLE==='growing'?'Version A: every term\'s dates and comments on one plan.':'Version B: this term\'s plan. Earlier terms are under "Past terms".'}</div>
-  <article class="doc"><p class="sens">OFFICIAL SENSITIVE</p><h1>${esc(title)}</h1><p><b>${esc(c.label)}</b> · ${snap?`plan from ${fmt(snap.start)}, reviewed ${fmt(snap.date)}`:`plan started ${fmt(growing?P.start:curStart(p))} · next review ${fmt(P.nextReview)}`}</p>
-  <h2>Section 1 – My personal details</h2>${T([['Name',esc(c.label)],['Room',txt(c.room)],['Key person',txt(c.keyWorker)],['Starting school',fmt(c.startSchool)],['Level of support',esc(LEVELS[c.level][0])],['Diagnosis (if any)',txt(c.diagnosis)],['Funding',txt(c.funding.join(', '))]])}
-  <h3>Professionals involved</h3><table class="pt"><tr><th>Name</th><th>Post / service</th><th>Latest</th><th>Report</th></tr>${pros.map(r=>{const sp=spec(r.specialistId);const l=[r.revised,r.received,r.contacted].filter(Boolean).sort().pop();return `<tr><td>${esc((r.contact||'').split('·')[0])}</td><td>${esc(sp.role)}</td><td>${fmt(l)}</td><td>${r.received?'Yes':''}</td></tr>`}).join('')}</table>
-  <h2>Section 2 – All about me and my family</h2>${T(ABOUT.map(([k,l])=>[l,txt(P.about[k])]))}
-  <h2>Section 3 – Assess</h2>${PLAN_AREAS.map(([k,eyfs,broad])=>{const a=P.assess[k]||{};const nd=c.needs.filter(n=>NEED[n]&&NEED[n][0]===k).map(needName);
-    const prog=growing?asc.filter(r=>r.areas&&r.areas[k]).map(r=>`<b>${esc(r.term)}</b> (${fmt(r.date)}): ${esc(r.areas[k])}`).join('<br>'):'';
-    return `<h3>${esc(eyfs)} (${esc(broad)})</h3>${T([['Needs noticed',txt(nd.join(', '))],['My strengths',txt(a.strengths)],['What I need to develop',txt(a.develop)],['How often',txt(a.severity)],['Assessment used',txt(a.tool)],...(growing?[['Progress by term',prog||'<span class="muted">–</span>']]:[])])}`}).join('')}
-  <h2>Section 4 – Plan and do</h2>${P.outcomes.map((o,i)=>`<h3>Outcome ${i+1}</h3>${T([['Date agreed',fmt(o.agreed||P.start)],['Outcome (12 months)',txt(o.outcome)],['Area of need',esc(AREAS[o.area]||'')],['Short-term target (6 months)',txt(o.target)],['Small steps',txt(o.steps)],['What we will do',txt(o.provision)],['Who, how often, how long',txt(o.who)],['Group',txt(o.group)],['At home',txt(o.home)],['Review by',fmt(o.reviewBy)],...(growing?[['Progress each term',trail(o)]]:[])])}`).join('')||'<p>No outcomes yet.</p>'}
-  <h2>Section 5 – Review${growing&&shown.length>1?'s':''}</h2>${shown.map(r=>(growing?`<h3>${esc(r.term)} review</h3>`:'')+revTable(r)).join('')||'<p>No review yet.</p>'}
-  <p style="margin-top:22px">Date plan agreed: ${fmt(snap?snap.start:P.start)} &nbsp;·&nbsp; Next review: ${fmt(P.nextReview)}</p>
-  <p class="sig">Signed (parent/carer) ______________________</p><p class="sig">Signed (setting SENCO/manager) ______________________</p>
-  <p class="small muted">A copy of this plan must be given to the parent/carer with all supporting reports and assessments.</p></article>`}
+  const VL=(t,rows)=>`<th class="vl" rowspan="${rows}"><div>${t}</div></th>`;
+  const progressFor=k=>(growing?asc:revs).filter(r=>r.areas&&r.areas[k]).map(r=>`<b>${esc(r.term)} (${fmt(r.date)}):</b> ${esc(r.areas[k])}`).join('<br>');
+  const area=(k,label,sub)=>{const a=(P.assess||{})[k]||{};const nd=c.needs.filter(n=>NEED[n]&&NEED[n][0]===k).map(needName);
+    return `<tr>${VL(label,7)}<td class="g">${sub}</td><td class="g c">Type of assessment</td><td class="g c">Date</td></tr>
+    <tr><td class="lbl">My strengths:</td><td rowspan="2">${x(a.tool)}</td><td rowspan="2">${d(a.date||P.start)}</td></tr><tr><td class="tall">${x(a.strengths)}</td></tr>
+    <tr><td class="lbl">What I need to develop:${a.severity?` <span class="sev">(difficulty: ${esc(a.severity.toLowerCase())})</span>`:''}</td><td rowspan="2"></td><td rowspan="2"></td></tr><tr><td class="tall">${x(a.develop)}${nd.length?`<div class="nd">Noticed: ${esc(nd.join(', '))}</div>`:''}</td></tr>
+    <tr><td class="pink" colspan="3">Summary of progress</td></tr><tr><td class="tall" colspan="3">${progressFor(k)}</td></tr>`};
+  const sec5=r=>{const byArea=k=>P.outcomes.filter(o=>o.area===k);
+    const rows=[['CL','Characteristics of Effective Teaching and Learning (Cognition and Learning)'],['SEMH','Personal, Social, Emotional Development (Social Emotional and Mental Health)'],['CI','Communication and Language (Communication and Interaction)'],['SP','Physical Development (Sensory and/or Physical Needs)']];
+    return `<section class="pg"><table class="ot"><tr><td class="peach" colspan="2"><b>Section 5 – Graduated Approach - REVIEW</b><br>Review the plan regularly (minimum termly)</td></tr>
+    <tr><td class="g" style="width:50%"><b>Date of Review:</b> ${d(r.date)}</td><td class="g"><b>Term:</b> ${esc(r.term)}</td></tr>
+    <tr><td class="pink" colspan="2">Who Attended?</td></tr>${(r.attended||'').split(/,\s*/).concat(['','','']).slice(0,Math.max(4,(r.attended||'').split(/,\s*/).length)).map((w,i,arr)=>i%2?'':`<tr><td>${esc(w)}</td><td>${esc(arr[i+1]||'')}</td></tr>`).join('')}
+    <tr><td class="g" colspan="2">Child's Views</td></tr><tr><td class="tall" colspan="2">${x(r.childViews)}</td></tr>
+    <tr><td class="g" colspan="2">Parental Views</td></tr><tr><td class="tall" colspan="2">${x(r.parentViews)}</td></tr>
+    <tr><td class="g" colspan="2">General Discussion with Parents and Professionals</td></tr><tr><td class="tall" colspan="2">${r.working?'<b>Working well:</b> '+x(r.working)+'<br>':''}${r.notWorking?'<b>Not working:</b> '+x(r.notWorking):''}</td></tr></table></section>
+    <section class="pg"><table class="ot rv"><tr><th class="vlh"></th><th class="g">Update on type and severity of special educational needs and outline progress against agreed outcomes</th><th class="g">Update of Outcomes, targets, and small steps (which ones need to be amended and what to)</th><th class="g">Any new strategies/interventions that need to be implemented? What has been recommended instead? (Include those suggested by professionals)</th><th class="g" style="width:12%">Review by when?</th></tr>
+    ${rows.map(([k,l])=>`<tr class="rvrow">${VL(l,1)}<td>${x(r.areas&&r.areas[k])}${byArea(k).map(o=>r.progress&&r.progress[o.id]?`<div><b>${esc(PROGRESS[r.progress[o.id].status])}:</b> ${esc(o.outcome)}${r.progress[o.id].note?' – '+esc(r.progress[o.id].note):''}</div>`:'').join('')}</td>
+      <td>${byArea(k).map(o=>`<div>${esc(o.target||o.outcome)}</div>`).join('')}</td><td>${k===rows[0][0]||!byArea(k).length?'':''}${byArea(k).length?x(r.changes):''}</td><td>${byArea(k).length?d(r.next||P.nextReview):''}</td></tr>`).join('')}</table></section>`};
+  const actions=c.requests.filter(r=>!r.received&&spec(r.specialistId)).map(r=>[`${r.contacted?'Chase':'Request'} report from ${spec(r.specialistId).role}`,'Setting SENCO',d(r.followUp)]);
+  return `<div class="noprint row" style="margin-bottom:10px;flex-wrap:nowrap"><a href="#child-${esc(c.id)}" class="small">‹ ${esc(c.label)}</a><span class="spacer"></span><button class="btn primary sm" data-act="print">Print or save as PDF</button></div>
+  <p class="noprint small muted">Laid out like the Essex One Plan template (A4 landscape). ${snap?'This is the '+esc(snap.term)+' copy.':growing?'Every term is included.':'This term only – earlier terms are under the term buttons.'}</p>
+  <div class="docwrap"><div class="op">
+  <section class="pg cover"><div class="cv-top"><div><b>${esc(c.room?c.room.toUpperCase():'NURSERY')}</b></div><div class="cv-sens">OFFICIAL SENSITIVE</div></div>
+    <div class="cv-mid"><div class="photo">Photo</div><div class="cv-title">My Early Years One Plan${snap?`<div class="cv-term">${esc(snap.term)}</div>`:''}</div></div><div class="cv-name">My Name is: <b>${esc(c.label)}</b></div></section>
+  <section class="pg"><table class="ot s1">
+    <tr><td class="peach" colspan="8"><b>Section 1 - MY PERSONAL DETAILS</b></td></tr>
+    <tr><th>My Name(s)</th><td colspan="3">${esc(c.label)}</td><th>D.O.B:</th><td></td><th>Year group:</th><td></td></tr>
+    <tr><td class="pink" colspan="4"><b>My Parents' name(s)</b></td><td class="pink" colspan="4">My Parents Contact Details</td></tr>
+    <tr><th>Parent/Carer</th><td colspan="3"></td><td colspan="4"></td></tr><tr><th>Parent/Carer</th><td colspan="3"></td><td colspan="4"></td></tr>
+    <tr><th>My Home address</th><td colspan="7"></td></tr><tr><th>My Home Language</th><td colspan="7"></td></tr>
+    <tr><th>Ethnicity</th><td colspan="3"></td><td colspan="2">Child Looked After &nbsp; Yes/No</td><td colspan="2">Child in Need &nbsp; Yes/No</td></tr>
+    <tr><th colspan="2">Early Years setting that I attend (Full Name and Address)<br>Phone Number:<br>Contact e-mail:</th><td colspan="6">${esc(c.room)}</td></tr>
+    <tr><th colspan="2">Setting SENCO:<br>Key Person:</th><td colspan="6"><br>${esc(c.keyWorker)}</td></tr>
+    <tr><th colspan="2">Date started at the setting</th><td colspan="6"></td></tr>
+    <tr><th colspan="2">Planned Attendance</th><td>Days<br>Hours</td><td>☐Mon</td><td>☐Tues</td><td>☐Wed</td><td>☐Thurs</td><td>☐Fri &nbsp; Total Hours</td></tr>
+    <tr><th colspan="2">FEEE hours accessed</th><td colspan="2">Autumn Term (year):</td><td colspan="2">Spring Term (year):</td><td colspan="2">Summer Term (year):</td></tr>
+    <tr><th colspan="2">Actual Attendance (%)</th><td colspan="6">Date child will be starting school: ${d(c.startSchool)}</td></tr>
+    <tr><th colspan="8">Have parents agreed for this plan to be shared with other professionals? &nbsp; ☐Yes &nbsp; ☐ No</th></tr></table>
+    <table class="ot pr"><tr class="pinkrow"><th>Name of professional involved with the child or family</th><th>Post held / service</th><th>Most recent involvement (date)</th><th>Type of involvement, frequency of support</th><th>Report attached (please tick)</th></tr>
+    ${pros.map(r=>{const sp=spec(r.specialistId);const l=[r.revised,r.received,r.contacted].filter(Boolean).sort().pop();return `<tr><td>${esc((r.contact||'').split('·')[0])}</td><td>${esc(sp.role)}<br><span class="sm">${esc(sp.service)}</span></td><td>${d(l)}</td><td>${r.received?'Report received':r.contacted?'Report requested':''}</td><td class="c">${box(!!r.received)}</td></tr>`}).join('')}</table></section>
+  <section class="pg"><table class="ot"><tr><td class="peach"><b>Section 2 – All about Me and my Family</b></td></tr><tr><td class="peach sm"><b>My voice</b> – completed using a person-centred approach, about what is important TO the child. Note how this was compiled and by whom; only use first person if quoting a child.</td></tr></table>
+    <div class="quad"><div><b>All about Me, what people like and admire about me.</b><p>${x(ab.admire)}</p></div><div><b>What I like to do with my family, with whom and how often?</b><p>${x(ab.family)}</p></div>
+    <div><b>What is important to me and for me?</b><p>${x(ab.important)}</p></div><div><b>How to support me at nursery/preschool and at home.</b><p>${x(ab.supportMe)}</p></div></div></section>
+  <section class="pg"><table class="ot fam"><tr><td class="peach" colspan="2"><b>My family's views</b></td></tr>
+    <tr><th>What are our long-term aspirations for our child?</th><td>${x(ab.aspire)}</td></tr><tr><th>What would we like for our child now and in the near future?</th><td>${x(ab.now)}</td></tr>
+    <tr><th>What is working well and what can be challenging? (How do you support your child, how best to communicate, what works best, what could improve). What does this look like at home and in the community.</th><td>${x(ab.working)}${ab.hard?`<br><br><b>What is hard for me:</b> ${x(ab.hard)}`:''}</td></tr>
+    <tr><th>How to support us as a family? Signposting e.g., Family hubs/Good Beginnings</th><td>${x(ab.support)}</td></tr></table></section>
+  <section class="pg"><table class="ot as"><tr><td class="peach" colspan="2"><b>Sections 3 – Graduated Approach – ASSESS</b></td><td class="peach" colspan="2"><b>Start Date of One Plan:</b> ${d(P.start)}</td></tr>
+    <tr><td class="peach sm" colspan="2">All children are continuously assessed by early years practitioners and other professionals involved with a child. Record information based on the evidence of assessments, including observations, and describe the child's strengths and needs. Provide information about severity of need (for example occasional, regular, frequent, persistent).</td><td class="peach c">Type of assessment</td><td class="peach c">Date</td></tr>
+    ${area('CL','Characteristics of Effective Teaching and Learning','Playing and exploring · Active learning · Creating and thinking critically')}
+    <tr><td class="g" colspan="4"><b>Prime Areas of Need (Broad Areas of need)</b></td></tr>
+    ${area('SEMH','Personal, Social, Emotional Development (Social Emotional and Mental Health)','Self-Regulation/Managing Self/Building Relationships')}
+    ${area('CI','Communication and Language (Communication and Interaction)','Listening, Attention and Understanding/Speaking')}
+    ${area('SP','Physical Development (Sensory and/or Physical Needs)','Gross Motor Skills/ Fine Motor Skills/ Hearing/Vision/Medical needs')}
+    <tr>${VL('Specific Areas of Learning',6)}<td class="g">Literacy - Comprehension, Word Reading, Writing</td><td class="g c">Type of assessment</td><td class="g c">Date</td></tr><tr><td class="tall"></td><td></td><td></td></tr>
+    <tr><td class="g">Mathematics - Number and Numerical Patterns</td><td></td><td></td></tr><tr><td class="tall"></td><td></td><td></td></tr>
+    <tr><td class="pink" colspan="3">Summary of progress</td></tr><tr><td class="tall" colspan="3"></td></tr></table></section>
+  <section class="pg"><table class="ot pd"><tr><td class="peach" colspan="10"><b>Section 4 – Graduated Approach - PLAN and DO.</b></td></tr><tr><td class="peach sm" colspan="10">Special educational provision should be matched to the child's identified needs. Parents should be involved in planning support and, where appropriate, in reinforcing the provision or contributing to progress at home.</td></tr>
+    <tr class="hd"><th>Date</th><th>Agreed Outcome<br><span class="sm">(linked to assessed need, views and wishes of the child and family, normally achievable within 12 months)</span></th><th>Short term targets<br><span class="sm">(achievable within 6 months)</span></th><th>Small steps</th><th>What will we do?<br><span class="sm">(High Quality Practice, adjustments, specialist interventions, resources)</span></th><th class="vt"><div>Whole group</div></th><th class="vt"><div>Small group</div></th><th class="vt"><div>Individual</div></th><th>How often / How long and who by?</th><th>Review by when?</th></tr>
+    ${P.outcomes.map(o=>`<tr><td>${d(o.agreed||P.start)}</td><td>${x(o.outcome)}</td><td>${x(o.target)}</td><td>${x(o.steps)}</td><td>${x(o.provision)}</td><td class="c">${box(o.group==='Whole group')}</td><td class="c">${box(o.group==='Small group')}</td><td class="c">${box(o.group==='Individual')}</td><td>${x(o.who)}</td><td>${d(o.reviewBy)}</td></tr>`).join('')||'<tr><td class="tall" colspan="10"></td></tr>'}
+    <tr><td class="pink" colspan="10"><b>What will the parents be working on at home?</b></td></tr><tr><td class="tall" colspan="10">${P.outcomes.filter(o=>o.home).map(o=>esc(o.home)).join('<br>')}</td></tr></table></section>
+  ${revs.map(sec5).join('')||sec5({date:'',term:'',areas:{},progress:{}})}
+  <section class="pg"><table class="ot"><tr><td class="pink" colspan="3"><b>Action plan</b></td></tr><tr><td class="pink sm" colspan="3">Actions for practitioners, parents and external professionals.</td></tr>
+    <tr><th>Action</th><th style="width:18%">By whom</th><th style="width:14%">By when</th></tr>${actions.concat([['','',''],['','','']]).slice(0,Math.max(3,actions.length)).map(a=>`<tr><td>${esc(a[0])}</td><td>${esc(a[1])}</td><td>${a[2]}</td></tr>`).join('')}</table>
+    <div class="sign"><p><b>Date plan agreed:</b> ${d(snap?snap.start:P.start)||'…………………………'} &nbsp;&nbsp;&nbsp; <b>Date plan to be reviewed next:</b> ${d(P.nextReview)||'…………………………'}</p>
+    <p>Please note a copy of this form must be given to the parent/carer or young person together with all supporting reports and assessments.</p>
+    <p><b>Signed:</b> ________________________________ Parents/Carers</p><p style="margin-left:58px">________________________________ Setting SENCO/Manager</p></div></section>
+  </div></div>`}
 
 function setPath(o,path,v){const ks=path.split('.');let x=o;ks.slice(0,-1).forEach(k=>{x[k]=x[k]||{};x=x[k]});x[ks[ks.length-1]]=v}
 
