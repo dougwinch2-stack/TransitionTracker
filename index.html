@@ -939,13 +939,13 @@ function filterGlossary(){const q=ui.gq.trim().toLowerCase();let any=0;document.
   const e=document.getElementById('glEmpty');if(e)e.hidden=!!any}
 function viewSettings(){const c=ghCfg()||{owner:'',repo:'',branch:'main',path:'data.json',token:''};
   return `<h1>Settings</h1>
-  <div class="card" style="margin-top:14px"><h2>Save to GitHub (data.json)</h2>
+  <details class="card" style="margin-top:14px" ${ghCanWrite()?'open':''}><summary style="cursor:pointer"><b>Online saving (Doug only)</b> <span class="muted small">– not needed to try the app</span></summary><div style="height:10px"></div>
    <p class="small muted">The app reads and writes one <code>data.json</code> file in your repo. To save, paste a token that can change this repo's contents. The token stays in this browser only.</p>
    <p class="small"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token on GitHub</a> – Only select repositories → this repo; Permissions → Contents → Read and write.</p>
    <div class="two"><label class="f">Owner (GitHub user)<input id="ghOwner" value="${esc(c.owner)}"></label><label class="f">Repository<input id="ghRepo" value="${esc(c.repo)}"></label>
    <label class="f">Branch<input id="ghBranch" value="${esc(c.branch||'main')}"></label><label class="f">File<input id="ghPath" value="${esc(c.path||'data.json')}"></label></div>
    <label class="f">Token (needed to save)<input id="ghToken" type="password" autocomplete="off" value="${esc(c.token||'')}" placeholder="github_pat_…"></label>
-   <div class="row"><button class="btn primary" data-act="ghSave">Save and load</button><button class="btn" data-act="ghPush">Send this device's data</button><button class="btn link" data-act="ghOff">Stop using GitHub</button></div></div>
+   <div class="row"><button class="btn primary" data-act="ghSave">Save and load</button><button class="btn" data-act="ghPush">Overwrite the shared copy with this device's data</button><button class="btn link" data-act="ghOff">Stop using GitHub</button></div></details>
   <div class="card" style="margin-top:14px"><h2>One Plan style</h2><p class="small muted">${STYLE_NAME[STYLE]}.</p><a class="btn" href="${location.pathname}?style=${STYLE==='growing'?'termly':'growing'}#settings" style="text-decoration:none;display:inline-block">Switch to ${STYLE_NAME[STYLE==='growing'?'termly':'growing']}</a></div>
   <div class="card" style="margin-top:14px"><h2>Data</h2><p class="small muted">Last change: ${esc(new Date(DB.updated).toLocaleString('en-GB'))}</p>
    <div class="row"><button class="btn" data-act="export">Download backup</button><button class="btn" data-act="copyJson">Copy backup</button><button class="btn" data-act="import">Restore backup…</button><span class="spacer"></span>${armBtn('reset','Reset demo data','danger')}</div></div>`}
