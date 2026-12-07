@@ -575,8 +575,8 @@ function viewPrint(arg){const [id,sid]=String(arg).split('~');const c=child(id);
     ${rows.map(([k,l])=>`<tr class="rvrow">${VL(l,1)}<td>${x(r.areas&&r.areas[k])}${byArea(k).map(o=>r.progress&&r.progress[o.id]?`<div><b>${esc(PROGRESS[r.progress[o.id].status])}:</b> ${esc(o.outcome)}${r.progress[o.id].note?' – '+esc(r.progress[o.id].note):''}</div>`:'').join('')}</td>
       <td>${byArea(k).map(o=>`<div>${esc(o.target||o.outcome)}</div>`).join('')}</td><td>${k===rows[0][0]||!byArea(k).length?'':''}${byArea(k).length?x(r.changes):''}</td><td>${byArea(k).length?d(r.next||P.nextReview):''}</td></tr>`).join('')}</table></section>`};
   const actions=c.requests.filter(r=>!r.received&&spec(r.specialistId)).map(r=>[`${r.contacted?'Chase':'Request'} report from ${spec(r.specialistId).role}`,'Setting SENCO',d(r.followUp)]);
-  return `<div class="noprint row" style="margin-bottom:10px;flex-wrap:nowrap"><a href="#child-${esc(c.id)}" class="small">‹ ${esc(c.label)}</a><span class="spacer"></span><button class="btn primary sm" data-act="print">Print or save as PDF</button></div>
-  <p class="noprint small muted">Laid out like the Essex One Plan template (A4 landscape). ${snap?'This is the '+esc(snap.term)+' copy.':growing?'Every term is included.':'This term only – earlier terms are under the term buttons.'}</p>
+  return `<div class="noprint row" style="margin-bottom:10px;flex-wrap:nowrap"><a href="#child-${esc(c.id)}" class="small">‹ ${esc(c.label)}</a><span class="spacer"></span><button class="btn primary sm" data-act="pdf" data-arg="${esc(arg)}">Download PDF</button></div>
+  <p class="noprint small muted">Preview. <b>Download PDF</b> makes an A4 landscape file laid out like the Essex One Plan template, on any phone or PC. ${snap?'This is the '+esc(snap.term)+' copy.':growing?'Every term is included.':'This term only – earlier terms are under the term buttons.'}</p>
   <div class="docwrap"><div class="op">
   <section class="pg cover"><div class="cv-top"><div><b>${esc(c.room?c.room.toUpperCase():'NURSERY')}</b></div><div class="cv-sens">OFFICIAL SENSITIVE</div></div>
     <div class="cv-mid"><div class="photo">Photo</div><div class="cv-title">My Early Years One Plan${snap?`<div class="cv-term">${esc(snap.term)}</div>`:''}</div></div><div class="cv-name">My Name is: <b>${esc(c.label)}</b></div></section>
@@ -624,6 +624,123 @@ function viewPrint(arg){const [id,sid]=String(arg).split('~');const c=child(id);
     <p>Please note a copy of this form must be given to the parent/carer or young person together with all supporting reports and assessments.</p>
     <p><b>Signed:</b> ________________________________ Parents/Carers</p><p style="margin-left:58px">________________________________ Setting SENCO/Manager</p></div></section>
   </div></div>`}
+
+/* ---------- One Plan PDF (A4 landscape, Essex template layout) ---------- */
+function loadPdfLib(){return new Promise((ok,no)=>{if(window.PDFLib)return ok();const s=document.createElement('script');s.src='vendor/pdf-lib.min.js';s.onload=()=>ok();s.onerror=()=>no(new Error('Could not load the PDF maker'));document.head.appendChild(s)})}
+async function makePlanPdf(arg){await loadPdfLib();const {PDFDocument,StandardFonts,rgb,degrees}=PDFLib;
+  const [id,sid]=String(arg).split('~');const c=child(id);const p=planOf(c);let P=p,snap=null;
+  if(sid){snap=p.terms.find(x=>x.id===sid);P={start:snap.start,nextReview:'',about:snap.about,assess:snap.assess,outcomes:snap.outcomes,reviews:[snap.review],terms:[]}}
+  const growing=STYLE==='growing'&&!snap;const asc=P.reviews.slice().sort((a,b)=>a.date.localeCompare(b.date));const revs=growing?asc.slice().reverse():[snap?snap.review:lastReview(P)].filter(Boolean);
+  const doc=await PDFDocument.create();doc.setTitle(`${c.label} One Plan`);const F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold),I=await doc.embedFont(StandardFonts.HelveticaOblique);
+  const W=841.89,H=595.28,M=26,CW=W-2*M;const BLK=rgb(0,0,0),PEACH=rgb(.984,.831,.706),PINK=rgb(.898,.722,.718),GREY=rgb(.851,.851,.851),BLUE=rgb(.27,.45,.77);
+  const clean=s=>String(s??'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/→/g,'->').replace(/[✓☑]/g,'').replace(/[^\n\x20-\x7E -ÿ–—•…]/g,'');
+  const D=v=>v?fmt(v):'';
+  function wrap(t,font,size,w){const out=[];clean(t).split('\n').forEach(par=>{let line='';par.split(/\s+/).forEach(word=>{if(!word)return;const tryL=line?line+' '+word:word;
+      if(font.widthOfTextAtSize(tryL,size)<=w)line=tryL;else{if(line)out.push(line);while(font.widthOfTextAtSize(word,size)>w&&word.length>1){let k=word.length;while(k>1&&font.widthOfTextAtSize(word.slice(0,k),size)>w)k--;out.push(word.slice(0,k));word=word.slice(k)}line=word}});out.push(line)});return out}
+  let page,y,block=null;
+  const newPage=()=>{if(block)closeBlock(true);page=doc.addPage([W,H]);y=H-M;if(block){block.top=y}};
+  // cells: {t, w (fraction of avail width), b:bold, i:italic, fill, size, box:true/false, center}
+  function row(cells,o={}){const x0=M+(o.indent||0),avail=CW-(o.indent||0);const pad=3;
+    const lay=cells.map(cl=>{const w=cl.w*avail;const size=cl.size||8;const font=cl.b?B:cl.i?I:F;const lines=cl.box!==undefined?[]:wrap(cl.t,font,size,w-2*pad);return{...cl,w,size,font,lines}});
+    let h=Math.max(o.min||0,...lay.map(l=>l.lines.length*l.size*1.22+2*pad+1),12);
+    if(y-h<M){newPage()}
+    let x=x0;lay.forEach(l=>{page.drawRectangle({x,y:y-h,width:l.w,height:h,borderColor:BLK,borderWidth:.6,color:l.fill});
+      if(l.box!==undefined){const s=7,bx=x+l.w/2-s/2,by=y-pad-s-2;page.drawRectangle({x:bx,y:by,width:s,height:s,borderColor:BLK,borderWidth:.6});if(l.box){page.drawLine({start:{x:bx+1.5,y:by+3.5},end:{x:bx+3,y:by+1.5},thickness:1});page.drawLine({start:{x:bx+3,y:by+1.5},end:{x:bx+6,y:by+6},thickness:1})}}
+      l.lines.forEach((ln,i)=>{const tw=l.font.widthOfTextAtSize(ln,l.size);page.drawText(ln,{x:l.center?x+(l.w-tw)/2:x+pad,y:y-pad-(i+1)*l.size*1.22+l.size*.25,size:l.size,font:l.font,color:BLK})});x+=l.w});
+    y-=h;return h}
+  const gap=n=>{y-=n};
+  function openBlock(label,w=34){block={label,w,top:y,page}}
+  function closeBlock(partial){if(!block)return;const bottom=y,hgt=block.top-bottom;if(hgt>2){const pg=block.page||page;pg.drawRectangle({x:M,y:bottom,width:block.w,height:hgt,color:GREY,borderColor:BLK,borderWidth:.6});
+      const size=7;const lines=wrap(block.label,B,size,hgt-16);const totalW=lines.length*size*1.2;lines.forEach((ln,i)=>{const tw=B.widthOfTextAtSize(ln,size);pg.drawText(ln,{x:M+block.w/2-totalW/2+(i+1)*size*1.2-size*.25,y:bottom+(hgt-tw)/2,size,font:B,rotate:degrees(90)})})}
+    if(partial){block={...block,page:null}}else block=null}
+  // page() helper inside blocks: track page per block
+  const startBlock=(label,w)=>{openBlock(label,w);block.page=page};
+  const origNew=newPage;
+  // ---------- cover ----------
+  page=doc.addPage([W,H]);y=H-M;
+  page.drawText(clean((c.room||'Nursery').toUpperCase()),{x:M+10,y:H-60,size:10,font:B});page.drawText('OFFICIAL SENSITIVE',{x:W*0.36,y:H-110,size:12,font:B});
+  page.drawEllipse({x:M+150,y:H-280,xScale:110,yScale:110,borderColor:BLUE,borderWidth:1.2});page.drawText('Photo',{x:M+135,y:H-283,size:10,font:B});
+  page.drawText('My Early Years One Plan',{x:M+300,y:H-290,size:24,font:F});if(snap)page.drawText(clean(snap.term),{x:M+300,y:H-318,size:14,font:F});
+  page.drawText('My Name is: ',{x:M+40,y:H-440,size:12,font:F});page.drawText(clean(c.label),{x:M+40+F.widthOfTextAtSize('My Name is: ',12),y:H-440,size:12,font:B});
+  // ---------- section 1 ----------
+  newPage();const pk={fill:PINK,b:true};
+  row([{t:'Section 1 - MY PERSONAL DETAILS',w:1,b:true,fill:PEACH}]);
+  row([{t:'My Name(s)',w:.16,b:true},{t:c.label,w:.34},{t:'D.O.B:',w:.08,b:true},{t:'',w:.17},{t:'Year group:',w:.1,b:true},{t:'',w:.15}]);
+  row([{t:"My Parents' name(s)",w:.5,...pk},{t:'My Parents Contact Details',w:.5,...pk}]);
+  ['Parent/Carer','Parent/Carer'].forEach(l=>row([{t:l,w:.16,b:true},{t:'',w:.34},{t:'',w:.5}]));
+  row([{t:'My Home address',w:.16,b:true},{t:'',w:.84}]);row([{t:'My Home Language',w:.16,b:true},{t:'',w:.84}]);
+  row([{t:'Ethnicity',w:.16,b:true},{t:'',w:.34},{t:'Child Looked After   Yes/No',w:.25},{t:'Child in Need   Yes/No',w:.25}]);
+  row([{t:'Early Years setting that I attend (Full Name and Address)\nPhone Number:\nContact e-mail:',w:.42,b:true},{t:c.room,w:.58}]);
+  row([{t:'Setting SENCO:\nKey Person:',w:.42,b:true},{t:'\n'+(c.keyWorker||''),w:.58}]);
+  row([{t:'Date started at the setting',w:.42,b:true},{t:'',w:.58}]);
+  row([{t:'Planned Attendance',w:.3,b:true},{t:'Days\nHours',w:.1},...['Mon','Tues','Wed','Thurs','Fri'].map(d=>({t:'[ ] '+d,w:.085})),{t:'Total Hours',w:.175}]);
+  row([{t:'FEEE hours accessed',w:.3,b:true},{t:'Autumn Term (year):',w:.233},{t:'Spring Term (year):',w:.233},{t:'Summer Term (year):',w:.234}]);
+  row([{t:'Actual Attendance (%)',w:.3,b:true},{t:'Date child will be starting school: '+D(c.startSchool),w:.7}]);
+  row([{t:'Have parents agreed for this plan to be shared with other professionals?    [ ] Yes   [ ] No',w:1,b:true}]);gap(6);
+  const prW=[.2,.24,.16,.28,.12];const prHead=()=>row(['Name of professional involved with the child or family','Post held / service','Most recent involvement (date)','Type of involvement, frequency of support','Report attached (please tick)'].map((t,i)=>({t,w:prW[i],...pk})));
+  prHead();c.requests.filter(r=>{const sp=spec(r.specialistId);return sp&&sp.group!=='Other'}).forEach(r=>{const sp=spec(r.specialistId);const l=[r.revised,r.received,r.contacted].filter(Boolean).sort().pop();
+    if(y-24<M){newPage();prHead()}row([{t:(r.contact||'').split('·')[0],w:prW[0]},{t:sp.role+'\n'+sp.service,w:prW[1]},{t:D(l),w:prW[2]},{t:r.received?'Report received':r.contacted?'Report requested':'',w:prW[3]},{box:!!r.received,w:prW[4]}],{min:22})});
+  // ---------- section 2 ----------
+  newPage();const ab=P.about||{};
+  row([{t:'Section 2 – All about Me and my Family',w:1,b:true,fill:PEACH}]);
+  row([{t:'My voice – completed using a person-centred approach, about what is important TO the child. Note how this was compiled and by whom; only use first person if quoting a child.',w:1,fill:PEACH,size:7.5}]);gap(6);
+  const quad=(a,b)=>row([{t:a,w:.5},{t:b,w:.5}],{min:205});
+  quad('All about Me, what people like and admire about me.\n\n'+(ab.admire||''),'What I like to do with my family, with whom and how often?\n\n'+(ab.family||''));
+  quad('What is important to me and for me?\n\n'+(ab.important||''),'How to support me at nursery/preschool and at home.\n\n'+(ab.supportMe||''));
+  newPage();row([{t:"My family's views",w:1,b:true,fill:PEACH}],{min:30});
+  [['What are our long-term aspirations for our child?',ab.aspire],['What would we like for our child now and in the near future?',ab.now],['What is working well and what can be challenging? (How do you support your child, how best to communicate, what works best, what could improve). What does this look like at home and in the community.',(ab.working||'')+(ab.hard?'\n\nWhat is hard for me: '+ab.hard:'')],['How to support us as a family? Signposting e.g., Family hubs/Good Beginnings',ab.support]]
+    .forEach(([q,a])=>row([{t:q,w:.28,b:true},{t:a,w:.72}],{min:80}));
+  // ---------- section 3 ----------
+  newPage();const aW=[.8,.12,.08];
+  row([{t:'Sections 3 – Graduated Approach – ASSESS',w:.55,b:true,fill:PEACH},{t:'Start Date of One Plan: '+D(P.start),w:.45,b:true,fill:PEACH}]);
+  row([{t:'All children are continuously assessed by early years practitioners and other professionals involved with a child. Record information based on the evidence of assessments, including observations, and describe the child\'s strengths and needs. Provide information about severity of need (for example occasional, regular, frequent, persistent).',w:aW[0],fill:PEACH,size:7.5},{t:'Type of assessment',w:aW[1],fill:PEACH,b:true},{t:'Date',w:aW[2],fill:PEACH,b:true}]);
+  const prog=k=>(growing?asc:revs).filter(r=>r.areas&&r.areas[k]).map(r=>`${r.term} (${fmt(r.date)}): ${r.areas[k]}`).join('\n');
+  const area=(k,label,sub)=>{const a=(P.assess||{})[k]||{};const nd=c.needs.filter(n=>NEED[n]&&NEED[n][0]===k).map(needName);const ind=34;
+    if(y-200<M)newPage();startBlock(label,ind);
+    row([{t:sub,w:aW[0],b:true,fill:GREY},{t:'Type of assessment',w:aW[1],b:true,fill:GREY},{t:'Date',w:aW[2],b:true,fill:GREY}],{indent:ind});
+    row([{t:'My strengths:\n'+(a.strengths||''),w:aW[0]},{t:a.tool||'',w:aW[1]},{t:D(a.date||P.start),w:aW[2]}],{indent:ind,min:40});
+    row([{t:'What I need to develop:'+(a.severity?' (difficulty: '+a.severity.toLowerCase()+')':'')+'\n'+(a.develop||'')+(nd.length?'\nNoticed: '+nd.join(', '):''),w:aW[0]},{t:'',w:aW[1]},{t:'',w:aW[2]}],{indent:ind,min:40});
+    row([{t:'Summary of progress',w:1,b:true,fill:PINK}],{indent:ind});row([{t:prog(k),w:1}],{indent:ind,min:30});closeBlock()};
+  area('CL','Characteristics of Effective Teaching and Learning','Playing and exploring · Active learning · Creating and thinking critically');
+  row([{t:'Prime Areas of Need (Broad Areas of need)',w:1,b:true,fill:GREY}]);
+  area('SEMH','Personal, Social, Emotional Development (Social Emotional and Mental Health)','Self-Regulation/Managing Self/Building Relationships');
+  area('CI','Communication and Language (Communication and Interaction)','Listening, Attention and Understanding/Speaking');
+  area('SP','Physical Development (Sensory and/or Physical Needs)','Gross Motor Skills/ Fine Motor Skills/ Hearing/Vision/Medical needs');
+  if(y-200<M)newPage();startBlock('Specific Areas of Learning',34);
+  ['Literacy - Comprehension, Word Reading, Writing','Mathematics - Number and Numerical Patterns','Understanding the World – Past and Present, People Culture and Communities, The Natural World','Expressive Arts and Design- Creating with Materials and Being Imaginative and Expressive']
+    .forEach((t,i)=>{row([{t,w:aW[0],b:true,fill:GREY},{t:i?'':'Type of assessment',w:aW[1],b:true,fill:GREY},{t:i?'':'Date',w:aW[2],b:true,fill:GREY}],{indent:34});row([{t:'',w:aW[0]},{t:'',w:aW[1]},{t:'',w:aW[2]}],{indent:34,min:24})});
+  row([{t:'Summary of progress',w:1,b:true,fill:PINK}],{indent:34});row([{t:'',w:1}],{indent:34,min:30});closeBlock();
+  // ---------- section 4 ----------
+  newPage();const pW=[.06,.17,.12,.13,.17,.033,.033,.034,.13,.07];
+  row([{t:'Section 4 – Graduated Approach - PLAN and DO.',w:1,b:true,fill:PEACH}]);
+  row([{t:'Special educational provision should be matched to the child\'s identified needs. Parents should be involved in planning support and, where appropriate, in reinforcing the provision or contributing to progress at home.',w:1,fill:PEACH,size:7.5}]);gap(4);
+  const p4h=()=>row([['Date'],['Agreed Outcome (linked to assessed need, views and wishes of the child and family, normally achievable within 12 months)'],['Short term targets (achievable within 6 months)'],['Small steps (specific steps to achieve short term targets)'],['What will we do? (High Quality Practice, reasonable adjustments, specialist interventions and resources)'],['Whole'],['Small'],['Indiv.'],['How often / How long and who by? (Frequency)'],['Review by when?']].map((t,i)=>({t:t[0],w:pW[i],b:true,size:7})),{min:50});
+  p4h();P.outcomes.forEach(o=>{if(y-60<M){newPage();p4h()}row([{t:D(o.agreed||P.start),w:pW[0]},{t:o.outcome,w:pW[1]},{t:o.target,w:pW[2]},{t:o.steps,w:pW[3]},{t:o.provision,w:pW[4]},{box:o.group==='Whole group',w:pW[5]},{box:o.group==='Small group',w:pW[6]},{box:o.group==='Individual',w:pW[7]},{t:o.who,w:pW[8]},{t:D(o.reviewBy),w:pW[9]}],{min:55})});
+  if(!P.outcomes.length)row(pW.map(w=>({t:'',w})),{min:55});
+  row([{t:'What will the parents be working on at home?',w:1,b:true,fill:PINK}]);row([{t:P.outcomes.filter(o=>o.home).map(o=>o.home).join('\n'),w:1}],{min:50});
+  // ---------- section 5 ----------
+  const rvAreas=[['CL','Characteristics of Effective Teaching and Learning (Cognition and Learning)'],['SEMH','Personal, Social, Emotional Development (Social Emotional and Mental Health)'],['CI','Communication and Language (Communication and Interaction)'],['SP','Physical Development (Sensory and/or Physical Needs)']];
+  (revs.length?revs:[{date:'',term:'',areas:{},progress:{}}]).forEach(r=>{newPage();
+    row([{t:'Section 5 – Graduated Approach - REVIEW\nReview the plan regularly (minimum termly). Review all sections of the One Plan and record what progress and achievement looked like; update assessment of type and severity of needs; update outcomes and targets as necessary.',w:1,fill:PEACH,b:false}]);
+    row([{t:'Date of Review: '+D(r.date),w:.5,b:true,fill:GREY},{t:'Term: '+(r.term||''),w:.5,b:true,fill:GREY}]);
+    row([{t:'Who Attended?',w:1,...pk}]);const who=(r.attended||'').split(/,\s*/).filter(Boolean);while(who.length<4)who.push('');for(let i=0;i<who.length;i+=2)row([{t:who[i],w:.5},{t:who[i+1]||'',w:.5}]);
+    row([{t:"Child's Views",w:1,b:true,fill:GREY}]);row([{t:r.childViews,w:1}],{min:45});
+    row([{t:'Parental Views',w:1,b:true,fill:GREY}]);row([{t:r.parentViews,w:1}],{min:45});
+    row([{t:'General Discussion with Parents and Professionals',w:1,b:true,fill:GREY}]);row([{t:(r.working?'Working well: '+r.working+'\n':'')+(r.notWorking?'Not working: '+r.notWorking:''),w:1}],{min:55});
+    newPage();const rW=[.33,.24,.29,.14];const rh=()=>row([{t:'Update on type and severity of special educational needs and outline progress against agreed outcomes',w:rW[0],b:true,fill:GREY,size:7.5},{t:'Update of Outcomes, targets, and small steps (which ones need to be amended and what to)',w:rW[1],b:true,fill:GREY,size:7.5},{t:'Any new strategies/interventions that need to be implemented? What has been recommended instead? (Include those suggested by professionals)',w:rW[2],b:true,fill:GREY,size:7.5},{t:'Review by when?',w:rW[3],b:true,fill:GREY,size:7.5}],{indent:34});
+    rh();rvAreas.forEach(([k,l])=>{const os=P.outcomes.filter(o=>o.area===k);if(y-120<M){newPage();rh()}startBlock(l,34);
+      row([{t:[(r.areas&&r.areas[k])||'',...os.map(o=>r.progress&&r.progress[o.id]?`${PROGRESS[r.progress[o.id].status]}: ${o.outcome}${r.progress[o.id].note?' – '+r.progress[o.id].note:''}`:'')].filter(Boolean).join('\n'),w:rW[0]},{t:os.map(o=>o.target||o.outcome).join('\n'),w:rW[1]},{t:os.length?r.changes:'',w:rW[2]},{t:os.length?D(r.next||P.nextReview):'',w:rW[3]}],{indent:34,min:110});closeBlock()})});
+  // ---------- action plan + signatures ----------
+  newPage();row([{t:'Action plan',w:1,...pk}]);row([{t:'This section may include a list of actions for practitioners, parents, external professionals. Action may be related directly to the needs of the child or other members of the family.',w:1,fill:PINK,size:7.5}]);
+  row([{t:'Action',w:.68,b:true},{t:'By whom',w:.18,b:true},{t:'By when',w:.14,b:true}]);
+  const acts=c.requests.filter(r=>!r.received&&spec(r.specialistId)).map(r=>[`${r.contacted?'Chase':'Request'} report from ${spec(r.specialistId).role}`,'Setting SENCO',D(r.followUp)]);while(acts.length<3)acts.push(['','','']);
+  acts.forEach(a=>row([{t:a[0],w:.68},{t:a[1],w:.18},{t:a[2],w:.14}],{min:16}));
+  if(y-150<M)newPage();gap(24);const tx=(t,f,s=9)=>{page.drawText(clean(t),{x:M+10,y,size:s,font:f});y-=s*2.2};
+  tx(`Date plan agreed:  ${D(snap?snap.start:P.start)||'..........................'}        Date plan to be reviewed next:  ${D(P.nextReview)||'..........................'}`,B);
+  tx('Please note a copy of this form must be given to the parent/carer or young person together with all supporting reports and assessments.',F,8);
+  tx('Signed:      _________________________________   Parents/Carers',B);tx('                  _________________________________   Setting SENCO/Manager',F);
+  return {bytes:await doc.save(),name:`${c.label} One Plan${snap?' '+snap.term:''}.pdf`}}
+async function downloadPlanPdf(arg){toast('Making the PDF…');try{const {bytes,name}=await makePlanPdf(arg);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('PDF saved – check your downloads')}catch(e){toast("Couldn't make the PDF: "+e.message)}}
 
 function setPath(o,path,v){const ks=path.split('.');let x=o;ks.slice(0,-1).forEach(k=>{x[k]=x[k]||{};x=x[k]});x[ks[ks.length-1]]=v}
 
@@ -901,6 +1018,7 @@ function act(a,ds){
     p.outcomes.forEach(o=>{if(R.progress[o.id]&&R.progress[o.id].status)o.status=R.progress[o.id].status});
     p.terms.push({id:uid(),term:termOf(R.date),start:curStart(p),date:R.date,about:clone(p.about),assess:clone(p.assess),outcomes:clone(p.outcomes),review:clone(rev)});p.nextReview=R.next;save();toast('Review saved – next one '+fmt(R.next));ui.drawer={type:'sec',s:'reviews'};break}
   case 'print':window.print();return;
+  case 'pdf':downloadPlanPdf(ds.arg);return;
   case 'askAll':{const c=child(ui.childId);let n=0;c.requests.forEach(r=>{if(statusOf(r)==='notcontacted'){quick.qAsk(r);n++}});save();toast(`Marked ${n} as asked – follow up in 2 weeks`);break}
   case 'openChild':ui.drawer={type:'child',c:ui.childId};ui.armed=null;break;
   case 'openAdd':ui.drawer={type:'add',c:ui.childId};break;
