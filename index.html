@@ -159,10 +159,18 @@ details.fold{border-top:1px solid var(--line);margin-top:6px}details.fold summar
 .needs-row{margin-top:8px;font-size:14px;padding:8px 10px;border-radius:8px;background:var(--soft);cursor:pointer}
 .prof{background:var(--soft);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:14px}.prof b{display:block;font-size:13px;color:var(--muted);margin-bottom:2px}
 @media(max-width:600px){.totals{gap:6px}.totals div{padding:10px 8px}.totals b{font-size:22px}.totals span{font-size:12px;line-height:1.25;display:block}}
-.bar{position:relative;padding-right:64px}.menu-btn{position:absolute;right:12px;top:8px;width:44px;height:44px;border:0;background:none;color:var(--ink);border-radius:10px;cursor:pointer;display:grid;place-items:center}.menu-btn:hover{background:var(--soft)}
-.menu-pop{position:absolute;right:12px;top:54px;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;min-width:230px}
-.menu-h{font-size:13px;color:var(--muted);font-weight:700;padding:8px 10px 4px}.menu-pop button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;padding:11px 10px;border-radius:8px;cursor:pointer}
-.menu-pop button span{color:var(--muted);font-size:14px}.menu-pop button:hover{background:var(--soft)}.menu-pop button.on{font-weight:700}.menu-pop button.on::after{content:' ✓';color:var(--brand)}
+.bar{position:relative;padding-right:64px}.settings{position:absolute;right:10px;top:6px}
+.settings__button{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.settings__button:hover,.settings__button[aria-expanded=true]{background:var(--soft)}
+.settings__panel{position:absolute;right:0;top:calc(100% + 8px);z-index:50;min-width:260px;max-width:calc(100vw - 32px);display:grid;overflow:hidden;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.settings__panel[hidden],.settings__options[hidden]{display:none}
+.settings__row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 16px;background:none;border:0;border-top:1px solid var(--line);color:var(--brand);font:inherit;font-weight:700;text-align:left;text-decoration:none;cursor:pointer}
+.settings__row:first-child{border-top:0}.settings__row:hover{background:var(--soft)}
+a.settings__row::after,button.settings__row::after{content:"";flex:none;width:.5em;height:.5em;margin-right:.15em;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg)}
+a.settings__row::after{margin-left:auto}button.settings__row[aria-expanded=true]::after{transform:rotate(45deg)}
+.settings__value{margin-left:auto;color:var(--muted);font-weight:400}.settings__options{padding:0 0 4px}
+.settings__choice{display:flex;align-items:center;width:100%;min-height:44px;padding:0 16px 0 32px;background:none;border:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.settings__choice:hover{background:var(--soft)}.settings__choice[aria-checked=true]{color:var(--brand);font-weight:700}.settings__choice[aria-checked=true]::after{content:"✓";margin-left:auto;font-weight:700}
 .logo{padding-right:52px}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:11px 18px;border-radius:10px;font-size:15px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.show{opacity:1}
@@ -174,11 +182,12 @@ details.fold{border-top:1px solid var(--line);margin-top:6px}details.fold summar
 <header>
   <div class="bar">
     <a class="logo" href="#">Transition Tracker</a>
-    <button id="menuBtn" class="menu-btn" data-act="menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-    <div id="menuPop" class="menu-pop" role="menu" hidden><div class="menu-h">Appearance</div>
-      <button role="menuitemradio" data-act="theme" data-v="">Default <span>(match this device)</span></button>
-      <button role="menuitemradio" data-act="theme" data-v="light">Light</button>
-      <button role="menuitemradio" data-act="theme" data-v="dark">Dark</button></div>
+    <div class="settings" id="settingsWrap"><button id="menuBtn" class="settings__button" data-act="menu" aria-label="Settings" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="5" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="12" cy="19" r="2.2" fill="currentColor"/></svg></button>
+    <div id="menuPop" class="settings__panel" hidden>
+      <button class="settings__row" id="themeRow" data-act="themeRow" aria-expanded="false" aria-controls="themeOpts">Theme <span class="settings__value" id="themeVal">Device</span></button>
+      <div class="settings__options" id="themeOpts" hidden role="radiogroup" aria-label="Theme">
+        <button class="settings__choice" role="radio" data-act="theme" data-v="">Device</button><button class="settings__choice" role="radio" data-act="theme" data-v="light">Light</button><button class="settings__choice" role="radio" data-act="theme" data-v="dark">Dark</button></div>
+      <a class="settings__row" href="#guides" data-act="menuLink">Guides</a><a class="settings__row" href="#settings" data-act="menuLink">Settings</a></div></div>
     <nav id="nav"><a href="#" data-r="home">Children</a><a href="#history" data-r="history">History</a><a href="#more" data-r="more">More</a></nav>
   </div>
   <div id="sync">Loading…</div>
@@ -407,7 +416,7 @@ const GH={sha:null,
     this.sha=(await r.json()).content.sha}};
 let saveTimer=null,saving=false,pending=false;
 function setSync(s,m=''){const el=document.getElementById('sync');const t=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-  el.textContent={local:'Demo with made-up children · saved on this device',readonly:'Showing the saved copy · your changes stay on this device',loading:'Loading…',pending:'Saving…',saving:'Saving…',saved:'Saved · '+t,error:'Could not save online ('+m+') – changes kept on this device'}[s]}
+  el.textContent={local:'Demo with made-up children · saved on this device',readonly:'Demo with made-up children · your changes are saved on this device only',loading:'Loading…',pending:'Saving…',saving:'Saving…',saved:'Saved · '+t,error:'Could not save online ('+m+') – changes kept on this device'}[s]}
 function save(){DB.updated=new Date().toISOString();lsSet(LS_DATA,JSON.stringify(DB));
   if(ghCanWrite()){setSync('pending');clearTimeout(saveTimer);saveTimer=setTimeout(pushGH,1200)}else setSync(ghOn()?'readonly':'local')}
 async function pushGH(){if(saving){pending=true;return}saving=true;setSync('saving');
@@ -416,6 +425,7 @@ function norm(d){(d.specialists||[]).forEach(s=>{s.group=s.group||'Other';s.asse
   (d.children||[]).forEach(c=>{c.needs=c.needs||[];c.level=c.level||'initial';c.funding=c.funding||[];c.ehcStage=c.ehcStage||EHC_STAGES[0];c.ehcnaDate=c.ehcnaDate||'';c.diagnosis=c.diagnosis||'';c.requests=c.requests||[];c.notes=c.notes||[];c.left=c.left||'';c.outcome=c.outcome||'';c.placement=c.placement||'';c.outcomeNote=c.outcomeNote||'';c.planDate=c.planDate||'';planOf(c)});return d}
 function localOrSeed(){try{const d=JSON.parse(lsGet(LS_DATA)||'null');if(d&&Array.isArray(d.children))return norm(d)}catch(e){}return seed()}
 async function boot(){
+  if(ghOn()&&!ghCanWrite()&&lsGet(LS_DATA)){DB=localOrSeed();setSync('readonly');render();return}
   if(ghOn()){setSync('loading');try{const d=await GH.load();if(d&&Array.isArray(d.children)){DB=norm(d);lsSet(LS_DATA,JSON.stringify(DB));setSync(ghCanWrite()?'saved':'readonly')}
       else{DB=localOrSeed();if(ghCanWrite())save();else setSync('readonly')}}
     catch(e){DB=localOrSeed();setSync('error',e.message)}}
@@ -1017,8 +1027,9 @@ function act(a,ds){
   switch(a){
   case 'openReq':ui.drawer={type:'req',c:ds.c,r:ds.r};ui.armed=null;ui.editContact=false;ui.editDates=false;break;
   case 'toggle':ui[ds.k]=!ui[ds.k];break;
-  case 'menu':{const pop=document.getElementById('menuPop');const open=pop.hidden;pop.hidden=!open;document.getElementById('menuBtn').setAttribute('aria-expanded',open);markTheme();return}
-  case 'theme':{applyTheme(ds.v);lsSet('tt.theme',ds.v);document.getElementById('menuPop').hidden=true;document.getElementById('menuBtn').setAttribute('aria-expanded','false');toast(ds.v?ds.v[0].toUpperCase()+ds.v.slice(1)+' mode':'Matching this device');return}
+  case 'menu':{const pop=document.getElementById('menuPop');const open=pop.hidden;pop.hidden=!open;document.getElementById('menuBtn').setAttribute('aria-expanded',open);document.getElementById('themeOpts').hidden=true;document.getElementById('themeRow').setAttribute('aria-expanded','false');markTheme();return}
+  case 'themeRow':{const o=document.getElementById('themeOpts');o.hidden=!o.hidden;document.getElementById('themeRow').setAttribute('aria-expanded',!o.hidden);return}
+  case 'theme':{applyTheme(ds.v);lsSet('tt.theme',ds.v);markTheme();return}
   case 'termView':ui.termView=ds.id||null;break;
   case 'openSec':ui.drawer={type:'sec',s:ds.s};ui.armed=null;break;
   case 'openOutcome':ui.drawer={type:'sec',s:'outcome',id:ds.id};ui.armed=null;break;
@@ -1083,7 +1094,7 @@ function doConfirmed(key){const[k,id]=key.split(':');
   else if(k==='delChild'){DB.children=DB.children.filter(c=>c.id!==ui.drawer.c);ui.drawer=null;save();location.hash='';toast('Child deleted');return}
   else if(k==='delOutcome'){const p=planOf(child(ui.childId));p.outcomes=p.outcomes.filter(o=>o.id!==id);ui.drawer={type:'sec',s:'outcomes'};toast('Outcome deleted')}
   else if(k==='delSpec'){DB.specialists=DB.specialists.filter(s=>s.id!==id);ui.drawer=null;toast('Deleted')}
-  else if(k==='reset'){DB=seed();toast('Demo data restored')}
+  else if(k==='reset'){if(ghOn()&&!ghCanWrite()){try{localStorage.removeItem(LS_DATA)}catch(e){}boot().then(()=>toast('Back to the shared demo'));return}DB=seed();toast('Demo data restored')}
   save();render()}
 
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;if(el.tagName==='A'){if(el.dataset.act==='backHome')ui.homeView=el.dataset.v;return}e.preventDefault();act(el.dataset.act,el.dataset)});
@@ -1110,9 +1121,9 @@ document.addEventListener('change',e=>{const el=e.target,ds=el.dataset;
   if(ds.model==='glsec'){ui.gsec=el.value;filterGlossary();return}
   if(el.id==='importFile'&&el.files[0]){el.files[0].text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d.children)||!Array.isArray(d.specialists))throw 0;DB=norm(d);save();render();toast('Backup restored')}).catch(()=>toast("That file isn't a tracker backup"));el.value=''}});
 function applyTheme(v){if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme}
-function markTheme(){const cur=lsGet('tt.theme')||'';document.querySelectorAll('#menuPop [data-act=theme]').forEach(b=>{const on=b.dataset.v===cur;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)})}
+function markTheme(){const cur=lsGet('tt.theme')||'';document.querySelectorAll('#menuPop [data-act=theme]').forEach(b=>b.setAttribute('aria-checked',b.dataset.v===cur));document.getElementById('themeVal').textContent={'':'Device',light:'Light',dark:'Dark'}[cur]}
 applyTheme(lsGet('tt.theme')||'');
-document.addEventListener('click',e=>{const pop=document.getElementById('menuPop');if(!pop.hidden&&!e.target.closest('#menuPop,#menuBtn')){pop.hidden=true;document.getElementById('menuBtn').setAttribute('aria-expanded','false')}},true);
+document.addEventListener('click',e=>{const pop=document.getElementById('menuPop');if(!pop.hidden&&(!e.target.closest('#settingsWrap')||e.target.closest('a.settings__row'))){pop.hidden=true;document.getElementById('menuBtn').setAttribute('aria-expanded','false')}},true);
 window.addEventListener('hashchange',render);
 boot();
 }
