@@ -159,6 +159,11 @@ details.fold{border-top:1px solid var(--line);margin-top:6px}details.fold summar
 .needs-row{margin-top:8px;font-size:14px;padding:8px 10px;border-radius:8px;background:var(--soft);cursor:pointer}
 .prof{background:var(--soft);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:14px}.prof b{display:block;font-size:13px;color:var(--muted);margin-bottom:2px}
 @media(max-width:600px){.totals{gap:6px}.totals div{padding:10px 8px}.totals b{font-size:22px}.totals span{font-size:12px;line-height:1.25;display:block}}
+.bar{position:relative;padding-right:64px}.menu-btn{position:absolute;right:12px;top:8px;width:44px;height:44px;border:0;background:none;color:var(--ink);border-radius:10px;cursor:pointer;display:grid;place-items:center}.menu-btn:hover{background:var(--soft)}
+.menu-pop{position:absolute;right:12px;top:54px;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;min-width:230px}
+.menu-h{font-size:13px;color:var(--muted);font-weight:700;padding:8px 10px 4px}.menu-pop button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;padding:11px 10px;border-radius:8px;cursor:pointer}
+.menu-pop button span{color:var(--muted);font-size:14px}.menu-pop button:hover{background:var(--soft)}.menu-pop button.on{font-weight:700}.menu-pop button.on::after{content:' ✓';color:var(--brand)}
+.logo{padding-right:52px}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:11px 18px;border-radius:10px;font-size:15px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -169,6 +174,11 @@ details.fold{border-top:1px solid var(--line);margin-top:6px}details.fold summar
 <header>
   <div class="bar">
     <a class="logo" href="#">Transition Tracker</a>
+    <button id="menuBtn" class="menu-btn" data-act="menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <div id="menuPop" class="menu-pop" role="menu" hidden><div class="menu-h">Appearance</div>
+      <button role="menuitemradio" data-act="theme" data-v="">Default <span>(match this device)</span></button>
+      <button role="menuitemradio" data-act="theme" data-v="light">Light</button>
+      <button role="menuitemradio" data-act="theme" data-v="dark">Dark</button></div>
     <nav id="nav"><a href="#" data-r="home">Children</a><a href="#history" data-r="history">History</a><a href="#more" data-r="more">More</a></nav>
   </div>
   <div id="sync">Loading…</div>
@@ -1007,6 +1017,8 @@ function act(a,ds){
   switch(a){
   case 'openReq':ui.drawer={type:'req',c:ds.c,r:ds.r};ui.armed=null;ui.editContact=false;ui.editDates=false;break;
   case 'toggle':ui[ds.k]=!ui[ds.k];break;
+  case 'menu':{const pop=document.getElementById('menuPop');const open=pop.hidden;pop.hidden=!open;document.getElementById('menuBtn').setAttribute('aria-expanded',open);markTheme();return}
+  case 'theme':{applyTheme(ds.v);lsSet('tt.theme',ds.v);document.getElementById('menuPop').hidden=true;document.getElementById('menuBtn').setAttribute('aria-expanded','false');toast(ds.v?ds.v[0].toUpperCase()+ds.v.slice(1)+' mode':'Matching this device');return}
   case 'termView':ui.termView=ds.id||null;break;
   case 'openSec':ui.drawer={type:'sec',s:ds.s};ui.armed=null;break;
   case 'openOutcome':ui.drawer={type:'sec',s:'outcome',id:ds.id};ui.armed=null;break;
@@ -1097,6 +1109,10 @@ document.addEventListener('change',e=>{const el=e.target,ds=el.dataset;
   if(ds.assess){const s=spec(ui.drawer.id);const a=new Set(s.assesses||[]);el.checked?a.add(ds.assess):a.delete(ds.assess);s.assesses=NEEDS.map(n=>n[1]).filter(n=>a.has(n));save();render();return}
   if(ds.model==='glsec'){ui.gsec=el.value;filterGlossary();return}
   if(el.id==='importFile'&&el.files[0]){el.files[0].text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d.children)||!Array.isArray(d.specialists))throw 0;DB=norm(d);save();render();toast('Backup restored')}).catch(()=>toast("That file isn't a tracker backup"));el.value=''}});
+function applyTheme(v){if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme}
+function markTheme(){const cur=lsGet('tt.theme')||'';document.querySelectorAll('#menuPop [data-act=theme]').forEach(b=>{const on=b.dataset.v===cur;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)})}
+applyTheme(lsGet('tt.theme')||'');
+document.addEventListener('click',e=>{const pop=document.getElementById('menuPop');if(!pop.hidden&&!e.target.closest('#menuPop,#menuBtn')){pop.hidden=true;document.getElementById('menuBtn').setAttribute('aria-expanded','false')}},true);
 window.addEventListener('hashchange',render);
 boot();
 }
